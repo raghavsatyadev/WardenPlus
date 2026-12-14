@@ -1,0 +1,60 @@
+package io.github.raghavsatyadev.wardenplus
+
+import android.os.SystemClock
+import java.util.concurrent.atomic.AtomicReference
+
+/** One protection session: the watched app in front and what was switched off for it. */
+internal class Session(
+    val packageName: String,
+    val appLabel: String,
+    val disabled: Set<Protection>,
+    val failed: Set<Protection>,
+) {
+    fun state(leaving: Boolean = false) = MonitorState.Protecting(packageName, appLabel, disabled, failed, leaving)
+}
+
+/**
+ * A target opened from a WardenPlus widget (see [ForegroundMonitorService.protectLaunch]). [since]
+ * is wall-clock (compared with usage event timestamps); [untilElapsed] is monotonic, so a clock
+ * change can never stretch the hold and leave settings off.
+ */
+internal class LaunchHold(val packageName: String, val since: Long, val untilElapsed: Long)
+
+/**
+ * The pending widget launch, if any. While set, the monitor treats that app as already in front,
+ * so its settings are off before it starts. Ends when a foreground event for that app arrives,
+ * after [LAUNCH_HOLD_MS], or on screen off. In memory only: a new process starts without one.
+ */
+internal class LaunchHolds {
+    private val ref = AtomicReference<LaunchHold?>(null)
+
+    fun get(): LaunchHold? = ref.get()
+
+    fun start(pkg: String) =
+        ref.set(LaunchHold(pkg, System.currentTimeMillis(), SystemClock.elapsedRealtime() + LAUNCH_HOLD_MS))
+
+    fun clear() = ref.set(null)
+
+    /** Ends [hold] only if it is still the current one. */
+    fun end(hold: LaunchHold) {
+        ref.compareAndSet(hold, null)
+    }
+
+    /**
+     * The app to treat as in front: a widget-launched target that hasn't shown up in usage events
+     * yet, otherwise [current]. Ends an expired hold.
+     */
+    fun resolve(current: String?): String? {
+        val hold = ref.get() ?: return current
+        if (SystemClock.elapsedRealtime() < hold.untilElapsed) return hold.packageName
+        ref.compareAndSet(hold, null)
+        return current
+    }
+
+    fun expired(): Boolean = ref.get()?.let { SystemClock.elapsedRealtime() >= it.untilElapsed } == true
+
+    private companion object {
+        /** Upper bound for a cold start to show up in usage events after a widget tap. */
+        const val LAUNCH_HOLD_MS = 10_000L
+    }
+}

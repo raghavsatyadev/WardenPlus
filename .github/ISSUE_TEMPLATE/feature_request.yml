@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement or share feedback.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the problem it solves, and how you'd expect it to work.
+    validations:
+      required: true
+
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version (if it matters)
+      placeholder: "Phone model, Android 15"

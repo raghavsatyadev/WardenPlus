@@ -1,0 +1,175 @@
+package io.github.raghavsatyadev.wardenplus.shell
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
+import io.github.raghavsatyadev.appkit.updater.ui.UpdateSettingsRow
+import io.github.raghavsatyadev.wardenplus.resources.Res
+import io.github.raghavsatyadev.wardenplus.resources.shell_about
+import io.github.raghavsatyadev.wardenplus.resources.shell_appearance
+import io.github.raghavsatyadev.wardenplus.resources.shell_back
+import io.github.raghavsatyadev.wardenplus.resources.shell_dark_theme
+import io.github.raghavsatyadev.wardenplus.resources.shell_diagnostics
+import io.github.raghavsatyadev.wardenplus.resources.shell_license
+import io.github.raghavsatyadev.wardenplus.resources.shell_settings
+import io.github.raghavsatyadev.wardenplus.resources.shell_source
+import io.github.raghavsatyadev.wardenplus.resources.shell_theme_dark
+import io.github.raghavsatyadev.wardenplus.resources.shell_theme_light
+import io.github.raghavsatyadev.wardenplus.resources.shell_updates
+import io.github.raghavsatyadev.wardenplus.resources.shell_version
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+
+/**
+ * Settings, stateless. [updateRow] is null when this build has no updater (the Play build), so the
+ * Updates group is left out. [diagnostics] is AppKit's opt-in diagnostics section in the app;
+ * previews pass a placeholder.
+ */
+@Composable
+fun SettingsScreen(
+  mode: AppThemeMode,
+  onModeChange: (AppThemeMode) -> Unit,
+  appVersion: String,
+  onBack: () -> Unit,
+  updateRow: (@Composable () -> Unit)?,
+  modifier: Modifier = Modifier,
+  diagnostics: @Composable () -> Unit = { DiagnosticsSettingsSection() },
+) {
+  Scaffold(
+    modifier = modifier,
+    topBar = {
+      TopAppBar(
+        title = { Text(stringResource(Res.string.shell_settings)) },
+        navigationIcon = {
+          IconButton(onClick = onBack) {
+            Icon(
+              Icons.AutoMirrored.Filled.ArrowBack,
+              contentDescription = stringResource(Res.string.shell_back),
+            )
+          }
+        },
+      )
+    },
+  ) { padding ->
+    Column(
+      modifier =
+        Modifier.fillMaxSize()
+          .padding(padding)
+          .verticalScroll(rememberScrollState())
+          .padding(horizontal = 16.dp, vertical = 8.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      val group = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+      SettingsGroup(stringResource(Res.string.shell_appearance), group) {
+        ExpressiveThemeSwitchRow(
+          mode = mode,
+          onModeChange = onModeChange,
+          title = stringResource(Res.string.shell_dark_theme),
+          lightLabel = stringResource(Res.string.shell_theme_light),
+          darkLabel = stringResource(Res.string.shell_theme_dark),
+        )
+      }
+      if (updateRow != null) {
+        SettingsGroup(stringResource(Res.string.shell_updates), group) { updateRow() }
+      }
+      SettingsGroup(stringResource(Res.string.shell_diagnostics), group) { diagnostics() }
+      SettingsGroup(stringResource(Res.string.shell_about), group) {
+        Column(
+          Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            stringResource(Res.string.shell_version, appVersion),
+            style = MaterialTheme.typography.bodyLarge,
+          )
+          Text(
+            stringResource(Res.string.shell_license),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Text(
+            stringResource(Res.string.shell_source),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SettingsGroup(
+  title: String,
+  modifier: Modifier = Modifier,
+  content: @Composable ColumnScope.() -> Unit,
+) {
+  Column(modifier.padding(vertical = 8.dp)) {
+    Text(
+      title,
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.primary,
+      modifier = Modifier.padding(start = 16.dp, bottom = 4.dp).semantics { heading() },
+    )
+    Surface(
+      shape = MaterialTheme.shapes.large,
+      color = MaterialTheme.colorScheme.surfaceContainer,
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Column(content = content)
+    }
+  }
+}
+
+@Composable
+private fun SettingsPreview(start: AppThemeMode) {
+  var mode by remember { mutableStateOf(start) }
+  WardenPlusTheme(mode) {
+    SettingsScreen(
+      mode = mode,
+      onModeChange = { mode = it },
+      appVersion = "1.4.3",
+      onBack = {},
+      updateRow = { UpdateSettingsRow(currentVersion = "1.4.3", checking = false, onCheck = {}) },
+      diagnostics = {
+        Text("Diagnostics are off", Modifier.padding(16.dp))
+      },
+    )
+  }
+}
+
+@Preview
+@Composable
+private fun SettingsDarkPreview() = SettingsPreview(AppThemeMode.DARK)
+
+@Preview
+@Composable
+private fun SettingsLightPreview() = SettingsPreview(AppThemeMode.LIGHT)

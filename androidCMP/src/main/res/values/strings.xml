@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Shared across features. Feature-specific strings live in strings_<feature>.xml. -->
+    <string name="protection_usb_debugging">USB debugging</string>
+    <string name="protection_wireless_debugging">Wireless debugging</string>
+    <string name="protection_developer_options">Developer options</string>
+    <string name="protection_accessibility">Accessibility services</string>
+    <string name="protection_hidden_apps">Hidden apps</string>
+    <string name="protection_custom_settings">Custom settings</string>
+
+    <!-- Report a problem (Help and a failed self-test) -->
+    <string name="report_problem">Report a problem</string>
+
+    <!-- Links that open in the browser (WardenPlus has no internet access) -->
+    <string name="no_browser">No browser to open this in.</string>
+</resources>
