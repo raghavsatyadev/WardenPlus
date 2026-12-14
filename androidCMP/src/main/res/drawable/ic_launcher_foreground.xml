@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    WardenPlus mark: a shield holding a switch in the "off" position - it guards the device by
-    switching risky settings off. One evenOdd path: shield (filled), switch track (cut out),
-    knob (filled again). Scaled to 86% around the center so it sits comfortably inside the
-    adaptive-icon safe zone and the Android 12 splash circle.
+    WardenPlus mark: a hardened vault hexagon with a precision Plus (+) cutout at its core.
+    Scaled inside the adaptive-icon safe zone and Android 12+ splash circle.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
@@ -13,11 +12,21 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.86"
-        android:scaleY="0.86">
+        android:scaleX="0.88"
+        android:scaleY="0.88">
         <path
-            android:fillColor="#FFFFFF"
             android:fillType="evenOdd"
-            android:pathData="@string/warden_mark_path" />
+            android:pathData="@string/warden_mark_path">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="32"
+                    android:startY="26"
+                    android:endX="76"
+                    android:endY="82"
+                    android:startColor="#F0FDFA"
+                    android:endColor="#99F6E4" />
+            </aapt:attr>
+        </path>
     </group>
 </vector>
