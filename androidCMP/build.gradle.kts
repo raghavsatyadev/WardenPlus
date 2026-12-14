@@ -1,9 +1,9 @@
 import java.util.Properties
 
 plugins {
-  alias(libs.plugins.android.application)
-  alias(libs.plugins.compose.multiplatform)
-  alias(libs.plugins.compose.compiler)
+  alias(appkit.plugins.android.application)
+  alias(appkit.plugins.compose.multiplatform)
+  alias(appkit.plugins.compose.compiler)
 }
 
 kotlin {
@@ -148,22 +148,22 @@ tasks
 
 dependencies {
   implementation(projects.composeApp)
-  implementation(libs.androidx.core.ktx)
-  implementation(libs.compose.activity)
-  implementation(libs.lifecycle.runtime.ktx)
-  implementation(libs.lifecycle.runtime.compose)
-  implementation(libs.lifecycle.viewmodel.compose)
-  implementation(libs.compose.ui.preview)
-  implementation(libs.compose.foundation.mp)
+  implementation(appkit.androidx.core.ktx)
+  implementation(appkit.androidx.activity.compose)
+  implementation(appkit.lifecycle.runtime)
+  implementation(appkit.lifecycle.runtime.compose)
+  implementation(appkit.lifecycle.viewmodel.compose)
+  implementation(appkit.androidx.compose.ui.tooling.preview)
+  implementation(appkit.compose.foundation)
   // Pin androidx foundation to the androidx.compose.ui version (a mismatch crashed release builds).
-  implementation(libs.compose.foundation)
-  implementation(libs.compose.material3.mp)
-  implementation(libs.androidx.datastore.preferences)
+  implementation(appkit.androidx.compose.foundation)
+  implementation(appkit.compose.material3)
+  implementation(appkit.androidx.datastore.preferences)
   // Optional no-computer grant and app hiding, through the Shizuku app.
   implementation(libs.shizuku.api)
   implementation(libs.shizuku.provider)
   // Self-updater APK installer: sideloaded builds only. ProdRelease stays Play-clean.
   "DevImplementation"(appkit.appkit.updater.android.installer)
   "GitImplementation"(appkit.appkit.updater.android.installer)
-  debugImplementation(libs.compose.ui.tooling)
+  debugImplementation(appkit.androidx.compose.ui.tooling)
 }

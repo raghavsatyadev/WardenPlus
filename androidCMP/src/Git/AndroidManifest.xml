@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Side-loaded builds only: checks GitHub Releases and installs its own update. The Play build
-     (src/Prod) has no network access at all. -->
+<!-- Sideloaded GitHub Releases build: permissions needed by AppKit's self-updater. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

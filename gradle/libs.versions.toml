@@ -1,5 +1,6 @@
-# Toolchain matches CashbackPicker / GrammarFix (2026-12-15). AppKit modules come from the `appkit`
-# catalog (settings.gradle.kts).
+# App identity, SDK levels and app-only libraries. Everything shared (plugins, AndroidX, Compose,
+# Kotlin, lifecycle, navigation, AppKit modules) comes from the `appkit` catalog
+# (com.github.raghavsatyadev.AppKit:catalog, see settings.gradle.kts).
 
 [versions]
 # App identity
@@ -15,89 +16,12 @@ compileSdk = "37"
 compileSdkMinor = "2"
 buildTools = "36.1.0"
 
-# Plugins
-agp = "9.6.0-alpha09"
-kotlin = "2.5.0"
-
-# Compose / AndroidX
-activity = "1.14.0-alpha03"
-core-ktx = "1.15.0"
-compose-ui = "1.14.0-alpha02"
-compose-multiplatform = "1.13.0"
-compose-material3-mp = "1.13.0"
+# App-only libraries
 material-icons-mp = "1.7.3"
-lifecycle-mp = "2.11.0"
-navigation3-mp = "1.2.0"
-lifecycle = "2.12.0-alpha07"
-navigation3 = "1.3.0-alpha06"
-datastore = "1.1.1"
-
-# Kotlin libraries
-coroutines = "1.11.0"
-multiplatform-settings = "1.3.0"
-
 # Shizuku (optional no-computer grant and app hiding)
 shizuku = "13.1.5"
 
 [libraries]
-androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
-androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
-kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
-kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
-multiplatform-settings = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatform-settings" }
-multiplatform-settings-no-arg = { module = "com.russhwolf:multiplatform-settings-no-arg", version.ref = "multiplatform-settings" }
-
-# Compose Multiplatform
-compose-runtime-mp = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
-compose-ui-mp = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
-compose-foundation-mp = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
-compose-animation-mp = { module = "org.jetbrains.compose.animation:animation", version.ref = "compose-multiplatform" }
-compose-material3-mp = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3-mp" }
-compose-components-resources-mp = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose-multiplatform" }
-compose-ui-tooling-preview-mp = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
-
-# Lifecycle / Navigation 3 (multiplatform)
-lifecycle-viewmodel-compose-mp = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle-mp" }
-lifecycle-runtime-compose-mp = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle-mp" }
-lifecycle-viewmodel-navigation3-mp = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle-mp" }
-navigation3-ui-mp = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3-mp" }
-
-# Android
-compose-activity = { module = "androidx.activity:activity-compose", version.ref = "activity" }
-compose-ui-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "compose-ui" }
-# Android app module: keep foundation on the same version as androidx.compose.ui.
-compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "compose-ui" }
-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "compose-ui" }
-compose-animation = { module = "androidx.compose.animation:animation", version.ref = "compose-ui" }
 compose-material-icons-core-mp = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "material-icons-mp" }
-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
-
-[plugins]
-android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
-
-[bundles]
-compose-mp = [
-    "compose-runtime-mp",
-    "compose-ui-mp",
-    "compose-foundation-mp",
-    "compose-animation-mp",
-    "compose-material3-mp",
-    "compose-components-resources-mp",
-    "compose-ui-tooling-preview-mp",
-]
-lifecycle-mp = [
-    "lifecycle-viewmodel-compose-mp",
-    "lifecycle-runtime-compose-mp",
-    "lifecycle-viewmodel-navigation3-mp",
-]

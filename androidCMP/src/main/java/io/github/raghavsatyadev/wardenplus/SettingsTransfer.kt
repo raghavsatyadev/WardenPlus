@@ -3,6 +3,7 @@ package io.github.raghavsatyadev.wardenplus
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.shell.ThemeModeStore
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -54,25 +55,27 @@ class SettingsTransfer(private val store: ConfigStore, private val theme: ThemeM
         root.optString("app").takeIf { it.isNotEmpty() && it != APP_ID }?.let {
             return result(emptyList(), listOf("app: this file is for '$it', not '$APP_ID'"))
         }
-        if (store.snapshot.first().active) {
-            return result(emptyList(), listOf("settings: a protection session is active; stop it first"))
-        }
-        val patch = root.optJSONObject("settings")
-            ?: return result(emptyList(), listOf("settings: missing object"))
-
-        val applied = mutableListOf<String>()
-        val rejected = mutableListOf<String>()
-        val ignored = mutableListOf<String>()
-        for (key in patch.keys()) {
-            val value = patch.get(key)
-            val ok = runCatching { apply(key, value) }.getOrElse { false }
-            when {
-                key !in KNOWN -> ignored += key
-                ok -> applied += key
-                else -> rejected += "$key: wrong type or value"
+        return SettingsController.lock.withLock {
+            if (store.snapshot.first().active) {
+                return@withLock result(emptyList(), listOf("settings: a protection session is active; stop it first"))
             }
+            val patch = root.optJSONObject("settings")
+                ?: return@withLock result(emptyList(), listOf("settings: missing object"))
+
+            val applied = mutableListOf<String>()
+            val rejected = mutableListOf<String>()
+            val ignored = mutableListOf<String>()
+            for (key in patch.keys()) {
+                val value = patch.get(key)
+                val ok = runCatching { apply(key, value) }.getOrElse { false }
+                when {
+                    key !in KNOWN -> ignored += key
+                    ok -> applied += key
+                    else -> rejected += "$key: wrong type or value"
+                }
+            }
+            result(applied, rejected, ignored)
         }
-        return result(applied, rejected, ignored)
     }
 
     /** Applies one field; false when the value doesn't fit. */

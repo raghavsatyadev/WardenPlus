@@ -178,8 +178,6 @@ fun TonalButton(label: String, modifier: Modifier = Modifier, onClick: () -> Uni
  * While a dialog is open, what is behind it is hidden from screen readers and keyboard focus, as a
  * separate window would be, and the dialog's [BackHandler] (added last) takes Back first.
  */
-// focusProperties.enter: stable as onEnter from Compose UI 1.8; rename it when the BOM moves there.
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DialogHost(content: @Composable () -> Unit) {
     val host = remember { DialogHostState() }
@@ -200,7 +198,7 @@ fun DialogHost(content: @Composable () -> Unit) {
                         if (open) {
                             Modifier
                                 .clearAndSetSemantics {}
-                                .focusProperties { enter = { FocusRequester.Cancel } }
+                                .focusProperties { onEnter = { cancelFocusChange() } }
                                 .focusGroup()
                         } else {
                             Modifier

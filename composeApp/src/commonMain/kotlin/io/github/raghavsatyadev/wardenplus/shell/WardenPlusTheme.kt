@@ -8,7 +8,6 @@ import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.BrandPalette
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveAppTheme
 import io.github.raghavsatyadev.appkit.theme.ui.brandColorScheme
-import io.github.raghavsatyadev.appkit.theme.ui.withContrastFloor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,8 +29,7 @@ val WardenPlusPalette =
  */
 @Composable
 fun WardenPlusTheme(mode: AppThemeMode, content: @Composable () -> Unit) {
-  val scheme =
-    remember(mode) { brandColorScheme(WardenPlusPalette, mode.isDark).withContrastFloor() }
+  val scheme = remember(mode) { brandColorScheme(WardenPlusPalette, mode.isDark) }
   ExpressiveAppTheme(mode = mode, palette = WardenPlusPalette, colorScheme = scheme, content = content)
 }
 

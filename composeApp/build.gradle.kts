@@ -5,10 +5,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // desktop companion. The Android engine and its screens live in :androidCMP, which needs AIDL and
 // Android-only system APIs, and plugs its home content into [WardenPlusApp].
 plugins {
-  alias(libs.plugins.kotlin.multiplatform)
-  alias(libs.plugins.kotlin.multiplatform.library)
-  alias(libs.plugins.compose.multiplatform)
-  alias(libs.plugins.compose.compiler)
+  alias(appkit.plugins.kotlin.multiplatform)
+  alias(appkit.plugins.kotlin.multiplatform.library)
+  alias(appkit.plugins.compose.multiplatform)
+  alias(appkit.plugins.compose.compiler)
 }
 
 kotlin {
@@ -38,32 +38,31 @@ kotlin {
       api(appkit.appkit.settings.transfer)
       api(appkit.bundles.appkit.theme)
       api(appkit.bundles.appkit.ui)
-      api(libs.bundles.compose.mp)
+      api(appkit.bundles.compose.mp)
       api(libs.compose.material.icons.core.mp)
-      implementation(libs.bundles.lifecycle.mp)
-      implementation(libs.navigation3.ui.mp)
-      implementation(libs.kotlinx.coroutines.core)
-      implementation(libs.multiplatform.settings)
-      implementation(libs.multiplatform.settings.no.arg)
+      implementation(appkit.bundles.lifecycle.mp)
+      implementation(appkit.navigation3.ui.mp)
+      implementation(appkit.kotlinx.coroutines.core)
+      implementation(appkit.bundles.multiplatform.settings)
     }
     androidMain.dependencies {
-      implementation(libs.compose.activity)
-      implementation(libs.compose.ui.preview)
+      implementation(appkit.androidx.activity.compose)
+      implementation(appkit.androidx.compose.ui.tooling.preview)
       // Android runs ahead of CMP: androidx Navigation 3 and Compose Animation bring the
       // predictive back pieces NavDisplay uses.
-      implementation(libs.navigation3.ui)
-      implementation(libs.navigation3.runtime)
-      implementation(libs.lifecycle.viewmodel.navigation3)
-      implementation(libs.compose.animation)
+      implementation(appkit.bundles.navigation)
+      implementation(appkit.lifecycle.viewmodel.navigation3)
+      implementation(appkit.androidx.compose.animation)
     }
     jvmMain.dependencies {
       implementation(compose.desktop.currentOs)
-      implementation(libs.kotlinx.coroutines.swing)
+      implementation(appkit.kotlinx.coroutines.swing)
     }
   }
 
   compilerOptions {
     freeCompilerArgs.add("-Xexpect-actual-classes")
+    optIn.add("androidx.compose.animation.ExperimentalSharedTransitionApi")
     optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
   }
