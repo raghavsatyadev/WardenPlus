@@ -12,6 +12,9 @@
     <string name="shell_updates">Updates</string>
     <string name="shell_check_updates">Check for updates</string>
     <string name="shell_diagnostics">Diagnostics and feedback</string>
+    <string name="shell_setup_guide">Setup guide</string>
+    <string name="shell_replay_onboarding">Re-run Setup Guide</string>
+    <string name="shell_replay_onboarding_subtitle">Walk through permissions, Shizuku or ADB grant, and watched apps again</string>
     <string name="shell_close">Close</string>
     <string name="shell_about">About</string>
     <string name="shell_version">Version %1$s</string>

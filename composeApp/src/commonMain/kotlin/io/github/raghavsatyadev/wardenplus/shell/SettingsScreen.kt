@@ -1,8 +1,10 @@
 package io.github.raghavsatyadev.wardenplus.shell
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +42,10 @@ import io.github.raghavsatyadev.wardenplus.resources.shell_back
 import io.github.raghavsatyadev.wardenplus.resources.shell_dark_theme
 import io.github.raghavsatyadev.wardenplus.resources.shell_diagnostics
 import io.github.raghavsatyadev.wardenplus.resources.shell_license
+import io.github.raghavsatyadev.wardenplus.resources.shell_replay_onboarding
+import io.github.raghavsatyadev.wardenplus.resources.shell_replay_onboarding_subtitle
 import io.github.raghavsatyadev.wardenplus.resources.shell_settings
+import io.github.raghavsatyadev.wardenplus.resources.shell_setup_guide
 import io.github.raghavsatyadev.wardenplus.resources.shell_source
 import io.github.raghavsatyadev.wardenplus.resources.shell_theme_dark
 import io.github.raghavsatyadev.wardenplus.resources.shell_theme_light
@@ -61,6 +67,7 @@ fun SettingsScreen(
   onBack: () -> Unit,
   updateRow: (@Composable () -> Unit)?,
   modifier: Modifier = Modifier,
+  onReplayOnboarding: (() -> Unit)? = null,
   diagnostics: @Composable () -> Unit = { DiagnosticsSettingsSection() },
 ) {
   Scaffold(
@@ -96,6 +103,35 @@ fun SettingsScreen(
           lightLabel = stringResource(Res.string.shell_theme_light),
           darkLabel = stringResource(Res.string.shell_theme_dark),
         )
+      }
+      if (onReplayOnboarding != null) {
+        SettingsGroup(stringResource(Res.string.shell_setup_guide), group) {
+          Row(
+            modifier =
+              Modifier.fillMaxWidth()
+                .clickable(onClick = onReplayOnboarding)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              Text(
+                stringResource(Res.string.shell_replay_onboarding),
+                style = MaterialTheme.typography.bodyLarge,
+              )
+              Text(
+                stringResource(Res.string.shell_replay_onboarding_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            Icon(
+              Icons.AutoMirrored.Filled.KeyboardArrowRight,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
       }
       if (updateRow != null) {
         SettingsGroup(stringResource(Res.string.shell_updates), group) { updateRow() }
@@ -159,6 +195,7 @@ private fun SettingsPreview(start: AppThemeMode) {
       appVersion = "1.4.3",
       onBack = {},
       updateRow = { UpdateSettingsRow(currentVersion = "1.4.3", checking = false, onCheck = {}) },
+      onReplayOnboarding = {},
       diagnostics = {
         Text("Diagnostics are off", Modifier.padding(16.dp))
       },

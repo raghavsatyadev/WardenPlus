@@ -28,6 +28,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsButton
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.SystemBarsFollow
 import io.github.raghavsatyadev.appkit.theme.ThemeRevealHost
@@ -43,18 +44,21 @@ import io.github.raghavsatyadev.wardenplus.resources.shell_to_dark
 import io.github.raghavsatyadev.wardenplus.resources.shell_to_light
 import org.jetbrains.compose.resources.stringResource
 
-/** Screens of the shell. Home is whatever the platform passes in. */
+/** Screens of the shell. Home and Onboarding are provided by the platform. */
 sealed interface ShellRoute {
+  data object Onboarding : ShellRoute
+
   data object Home : ShellRoute
 
   data object Settings : ShellRoute
 }
 
-/** What the home screen's top bar needs from the shell: the theme and a way to open Settings. */
+/** What the home screen's top bar needs from the shell: theme, Settings, and Setup Guide replay. */
 class ShellController(
   val mode: AppThemeMode,
   val onModeChange: (AppThemeMode) -> Unit,
   val openSettings: () -> Unit,
+  val openOnboarding: () -> Unit = {},
 )
 
 val LocalShellController =
@@ -72,21 +76,48 @@ val LocalShellController =
 fun WardenPlusApp(
   themeStore: ThemeModeStore,
   updates: AppUpdates,
+  onboardingStore: OnboardingStore? = null,
+  onboarding: (@Composable (onComplete: (OnboardingAnswers) -> Unit, onSkip: () -> Unit) -> Unit)? =
+    null,
   home: @Composable () -> Unit,
 ) {
   val mode by themeStore.mode.collectAsState()
-  val backStack = remember { mutableStateListOf<ShellRoute>(ShellRoute.Home) }
+  val startInOnboarding =
+    onboarding != null && onboardingStore != null && !onboardingStore.completed.value
+  val backStack =
+    remember {
+      mutableStateListOf<ShellRoute>(
+        if (startInOnboarding) ShellRoute.Onboarding else ShellRoute.Home
+      )
+    }
   fun back() {
     if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
   }
+  fun finishOnboarding(answers: OnboardingAnswers?) {
+    val goalId = answers?.selectedOption(OnboardingStore.GOAL_STEP_ID)
+    onboardingStore?.markCompleted(goalId)
+    backStack.clear()
+    backStack.add(ShellRoute.Home)
+  }
+  val openOnboarding: () -> Unit = {
+    if (onboarding != null) {
+      if (backStack.lastOrNull() == ShellRoute.Settings) {
+        backStack.removeAt(backStack.lastIndex)
+      }
+      if (backStack.lastOrNull() != ShellRoute.Onboarding) {
+        backStack.add(ShellRoute.Onboarding)
+      }
+    }
+  }
   val controller =
-    remember(mode) {
+    remember(mode, onboarding != null) {
       ShellController(
         mode = mode,
         onModeChange = themeStore::set,
         openSettings = {
           if (backStack.lastOrNull() != ShellRoute.Settings) backStack.add(ShellRoute.Settings)
         },
+        openOnboarding = openOnboarding,
       )
     }
 
@@ -104,6 +135,16 @@ fun WardenPlusApp(
                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
                 entryProvider =
                   entryProvider<ShellRoute> {
+                    entry<ShellRoute.Onboarding> {
+                      if (onboarding != null) {
+                        onboarding(
+                          { answers -> finishOnboarding(answers) },
+                          { finishOnboarding(null) },
+                        )
+                      } else {
+                        home()
+                      }
+                    }
                     entry<ShellRoute.Home> { home() }
                     entry<ShellRoute.Settings> {
                       SettingsScreen(
@@ -112,6 +153,7 @@ fun WardenPlusApp(
                         appVersion = updates.currentVersion,
                         onBack = ::back,
                         updateRow = if (updates.isEnabled) ({ UpdateSettingsRow(updates) }) else null,
+                        onReplayOnboarding = if (onboarding != null) openOnboarding else null,
                       )
                     }
                   },

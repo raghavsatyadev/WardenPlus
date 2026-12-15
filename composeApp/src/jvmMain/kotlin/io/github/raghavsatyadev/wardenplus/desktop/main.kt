@@ -8,6 +8,7 @@ import io.github.raghavsatyadev.appkit.diagnostics.DesktopDiagnosticsPlatform
 import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
 import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.appkit.updater.NoOpAppUpdates
+import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
 import io.github.raghavsatyadev.wardenplus.shell.ThemeModeStore
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusApp
 import java.awt.Toolkit
@@ -31,6 +32,7 @@ fun main() {
     promptOnFirstRun = true,
   )
   val themeStore = ThemeModeStore()
+  val onboardingStore = OnboardingStore()
   val updates = NoOpAppUpdates(version)
   application {
     Window(
@@ -38,7 +40,19 @@ fun main() {
       title = "WardenPlus",
       state = rememberWindowState(width = 720.dp, height = 640.dp),
     ) {
-      WardenPlusApp(themeStore = themeStore, updates = updates) {
+      WardenPlusApp(
+        themeStore = themeStore,
+        updates = updates,
+        onboardingStore = onboardingStore,
+        onboarding = { onComplete, onSkip ->
+          DesktopOnboardingScreen(
+            initialGoalId = onboardingStore.primaryGoalId.value,
+            onCopy = ::copyToClipboard,
+            onComplete = onComplete,
+            onSkip = onSkip,
+          )
+        },
+      ) {
         GrantHelperScreen(onCopy = ::copyToClipboard)
       }
     }

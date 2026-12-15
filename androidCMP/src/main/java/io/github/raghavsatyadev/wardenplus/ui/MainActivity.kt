@@ -60,10 +60,22 @@ class MainActivity : ComponentActivity() {
             showContent = true
         }
         setContent {
-            // The shared shell: Dark/Light theme, Settings route, update dialog and diagnostics.
+            // The shared shell: Dark/Light theme, Onboarding, Settings route, update dialog and diagnostics.
             WardenPlusApp(
                 themeStore = WardenPlusApplication.themeStore,
                 updates = WardenPlusApplication.updates,
+                onboardingStore = WardenPlusApplication.onboardingStore,
+                onboarding = { onComplete, onSkip ->
+                    CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
+                        WardenOnboardingScreen(
+                            setupVm = setupVm,
+                            targetsVm = targetsVm,
+                            initialGoalId = WardenPlusApplication.onboardingStore.primaryGoalId.value,
+                            onComplete = onComplete,
+                            onSkip = onSkip,
+                        )
+                    }
+                },
             ) {
                 CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
                     // Outermost on the home route, so dialogs cover Help and the system bars too.

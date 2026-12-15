@@ -6,6 +6,7 @@ import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
 import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.appkit.settings.AgentSettingsDrop
 import io.github.raghavsatyadev.appkit.updater.AppUpdates
+import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
 import io.github.raghavsatyadev.wardenplus.shell.ThemeModeStore
 import kotlinx.coroutines.MainScope
 
@@ -29,6 +30,7 @@ class WardenPlusApplication : Application() {
             promptOnFirstRun = true,
         )
         themeStore = ThemeModeStore()
+        onboardingStore = OnboardingStore()
         // Dev/Git: GitHub Releases self-updater. Prod (Play): no-op. See src/{Dev,Git,Prod}.
         updates = createAppUpdates(this)
 
@@ -41,6 +43,10 @@ class WardenPlusApplication : Application() {
     companion object {
         /** Dark/Light choice shared by every activity. Set in [onCreate], before any activity. */
         lateinit var themeStore: ThemeModeStore
+            private set
+
+        /** Onboarding completion & chosen path, stored outside [ConfigStore]. */
+        lateinit var onboardingStore: OnboardingStore
             private set
 
         /** This flavor's update channel. */

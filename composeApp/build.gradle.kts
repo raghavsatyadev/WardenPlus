@@ -38,6 +38,7 @@ kotlin {
       api(appkit.appkit.settings.transfer)
       api(appkit.bundles.appkit.theme)
       api(appkit.bundles.appkit.ui)
+      api(appkit.appkit.onboarding)
       api(appkit.bundles.compose.mp)
       api(libs.compose.material.icons.core.mp)
       implementation(appkit.bundles.lifecycle.mp)

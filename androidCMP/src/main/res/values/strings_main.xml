@@ -102,4 +102,9 @@
     <string name="main_duration_seconds" tools:ignore="PluralsCandidate">%1$d sec</string>
     <string name="main_duration_minutes">%1$d min</string>
     <string name="main_duration_hours_minutes">%1$d h %2$d min</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="main_tab_protect">Protect</string>
+    <string name="main_tab_rules">Rules</string>
+    <string name="main_tab_activity">Activity</string>
 </resources>
