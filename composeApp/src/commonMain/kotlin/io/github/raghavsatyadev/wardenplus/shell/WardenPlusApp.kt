@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -183,6 +184,19 @@ fun WardenPlusApp(
   }
 }
 
+/** Standalone Dark/Light theme toggle bound to [LocalShellController], for onboarding top bars. */
+@Composable
+fun ShellThemeToggleButton(modifier: Modifier = Modifier) {
+  val shell = LocalShellController.current
+  ExpressiveThemeToggleButton(
+    mode = shell.mode,
+    onModeChange = shell.onModeChange,
+    toLightLabel = stringResource(Res.string.shell_to_light),
+    toDarkLabel = stringResource(Res.string.shell_to_dark),
+    modifier = modifier,
+  )
+}
+
 /** Top-right of the home bar: diagnostics, the Dark/Light toggle and Settings. */
 @Composable
 fun RowScope.ShellTopBarActions() {
@@ -191,12 +205,7 @@ fun RowScope.ShellTopBarActions() {
     label = stringResource(Res.string.shell_diagnostics),
     closeLabel = stringResource(Res.string.shell_close),
   )
-  ExpressiveThemeToggleButton(
-    mode = shell.mode,
-    onModeChange = shell.onModeChange,
-    toLightLabel = stringResource(Res.string.shell_to_light),
-    toDarkLabel = stringResource(Res.string.shell_to_dark),
-  )
+  ShellThemeToggleButton()
   IconButton(onClick = shell.openSettings) {
     Icon(Icons.Filled.Settings, contentDescription = stringResource(Res.string.shell_settings))
   }

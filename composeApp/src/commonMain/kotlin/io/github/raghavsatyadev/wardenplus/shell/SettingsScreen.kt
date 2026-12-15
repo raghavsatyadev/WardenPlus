@@ -133,10 +133,10 @@ fun SettingsScreen(
           }
         }
       }
+      SettingsGroup(stringResource(Res.string.shell_diagnostics), group) { diagnostics() }
       if (updateRow != null) {
         SettingsGroup(stringResource(Res.string.shell_updates), group) { updateRow() }
       }
-      SettingsGroup(stringResource(Res.string.shell_diagnostics), group) { diagnostics() }
       SettingsGroup(stringResource(Res.string.shell_about), group) {
         Column(
           Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

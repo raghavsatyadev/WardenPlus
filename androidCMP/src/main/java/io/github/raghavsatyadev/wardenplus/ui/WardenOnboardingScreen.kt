@@ -36,9 +36,11 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.ShizukuStatus
 import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
+import io.github.raghavsatyadev.wardenplus.shell.ShellThemeToggleButton
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
 import kotlinx.coroutines.delay
 
@@ -125,6 +127,7 @@ internal fun WardenOnboardingScreen(
         onOpenAppPicker = { showAppPicker = true },
         onComplete = onComplete,
         onSkip = onSkip,
+        topBarTrailing = { ShellThemeToggleButton() },
         modifier = modifier,
     )
 
@@ -151,6 +154,7 @@ internal fun WardenOnboardingContent(
     onComplete: (OnboardingAnswers) -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
+    topBarTrailing: (@Composable () -> Unit)? = null,
 ) {
     val defaultGoal = remember(initialGoalId) {
         initialGoalId ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -198,6 +202,7 @@ internal fun WardenOnboardingContent(
     OnboardingFlowScaffold(
         state = flowState,
         onSkip = onSkip,
+        topBarTrailing = topBarTrailing,
         modifier = modifier,
     )
 }
@@ -254,6 +259,7 @@ private fun WardenOnboardingDarkPreview() {
             onOpenAppPicker = {},
             onComplete = {},
             onSkip = {},
+            topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.DARK, onModeChange = {}) },
         )
     }
 }
@@ -277,6 +283,7 @@ private fun WardenOnboardingLightPreview() {
             onOpenAppPicker = {},
             onComplete = {},
             onSkip = {},
+            topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.LIGHT, onModeChange = {}) },
         )
     }
 }

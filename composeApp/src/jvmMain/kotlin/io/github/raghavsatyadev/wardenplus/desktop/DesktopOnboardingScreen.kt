@@ -23,7 +23,9 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingVideoSource
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
+import io.github.raghavsatyadev.wardenplus.shell.ShellThemeToggleButton
 import io.github.raghavsatyadev.wardenplus.shell.WardenLifecycleGraphic
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
 import io.github.raghavsatyadev.wardenplus.shell.WardenShieldRadarGraphic
@@ -83,6 +85,7 @@ fun DesktopOnboardingScreen(
     },
     onComplete = onComplete,
     onSkip = onSkip,
+    topBarTrailing = { ShellThemeToggleButton() },
     modifier = modifier,
   )
 }
@@ -102,6 +105,7 @@ internal fun DesktopOnboardingContent(
   onComplete: (OnboardingAnswers) -> Unit,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
+  topBarTrailing: (@Composable () -> Unit)? = null,
 ) {
   val initialAnswers =
     remember(initialGoalId) {
@@ -260,6 +264,7 @@ internal fun DesktopOnboardingContent(
   OnboardingFlowScaffold(
     state = flowState,
     onSkip = onSkip,
+    topBarTrailing = topBarTrailing,
     modifier = modifier,
   )
 }
@@ -280,6 +285,7 @@ private fun DesktopOnboardingDarkPreview() {
       onCopyCommand = {},
       onComplete = {},
       onSkip = {},
+      topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.DARK, onModeChange = {}) },
     )
   }
 }
@@ -300,6 +306,7 @@ private fun DesktopOnboardingLightPreview() {
       onCopyCommand = {},
       onComplete = {},
       onSkip = {},
+      topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.LIGHT, onModeChange = {}) },
     )
   }
 }

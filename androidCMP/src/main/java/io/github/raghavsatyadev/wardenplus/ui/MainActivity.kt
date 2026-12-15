@@ -57,34 +57,47 @@ class MainActivity : ComponentActivity() {
                 vm.firstLoadDone.first { it }
                 targetsVm.targetsLoaded.first { it }
             }
+            // Existing installs upgrading from a pre-onboarding version already have both
+            // required grants and watched apps configured; land them straight on the Protect home.
+            val onboardingStore = WardenPlusApplication.onboardingStore
+            if (!onboardingStore.completed.value &&
+                setupVm.state.value.requiredComplete &&
+                targetsVm.targets.value.isNotEmpty()
+            ) {
+                onboardingStore.markCompleted()
+            }
             showContent = true
         }
         setContent {
-            // The shared shell: Dark/Light theme, Onboarding, Settings route, update dialog and diagnostics.
-            WardenPlusApp(
-                themeStore = WardenPlusApplication.themeStore,
-                updates = WardenPlusApplication.updates,
-                onboardingStore = WardenPlusApplication.onboardingStore,
-                onboarding = { onComplete, onSkip ->
+            // Wait for saved config & upgrade auto-complete check before choosing Onboarding vs Home;
+            // holdFirstFrameUntilLoaded() keeps the splash up until showContent becomes true.
+            if (showContent) {
+                // The shared shell: Dark/Light theme, Onboarding, Settings route, update dialog and diagnostics.
+                WardenPlusApp(
+                    themeStore = WardenPlusApplication.themeStore,
+                    updates = WardenPlusApplication.updates,
+                    onboardingStore = WardenPlusApplication.onboardingStore,
+                    onboarding = { onComplete, onSkip ->
+                        CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
+                            WardenOnboardingScreen(
+                                setupVm = setupVm,
+                                targetsVm = targetsVm,
+                                initialGoalId = WardenPlusApplication.onboardingStore.primaryGoalId.value,
+                                onComplete = onComplete,
+                                onSkip = onSkip,
+                            )
+                        }
+                    },
+                ) {
                     CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
-                        WardenOnboardingScreen(
-                            setupVm = setupVm,
-                            targetsVm = targetsVm,
-                            initialGoalId = WardenPlusApplication.onboardingStore.primaryGoalId.value,
-                            onComplete = onComplete,
-                            onSkip = onSkip,
-                        )
-                    }
-                },
-            ) {
-                CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
-                    // Outermost on the home route, so dialogs cover Help and the system bars too.
-                    DialogHost {
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background,
-                        ) {
-                            if (showContent) MainScreen(vm = vm, setupVm = setupVm, targetsVm = targetsVm)
+                        // Outermost on the home route, so dialogs cover Help and the system bars too.
+                        DialogHost {
+                            Surface(
+                                modifier = Modifier.fillMaxSize(),
+                                color = MaterialTheme.colorScheme.background,
+                            ) {
+                                MainScreen(vm = vm, setupVm = setupVm, targetsVm = targetsVm)
+                            }
                         }
                     }
                 }
