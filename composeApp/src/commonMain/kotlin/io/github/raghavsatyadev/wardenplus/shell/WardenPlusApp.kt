@@ -29,6 +29,8 @@ import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsButton
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.SystemBarsFollow
+import io.github.raghavsatyadev.appkit.theme.ThemeRevealHost
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
@@ -90,48 +92,51 @@ fun WardenPlusApp(
 
   LaunchedEffect(updates) { if (updates.isEnabled) updates.check(manual = false) }
 
+  SystemBarsFollow(mode.isDark)
   WardenPlusTheme(mode) {
-    CompositionLocalProvider(LocalShellController provides controller) {
-      Surface {
-        SharedTransitionLayout {
-          val entries =
-            rememberDecoratedNavEntries(
-              backStack = backStack,
-              entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-              entryProvider =
-                entryProvider<ShellRoute> {
-                  entry<ShellRoute.Home> { home() }
-                  entry<ShellRoute.Settings> {
-                    SettingsScreen(
-                      mode = mode,
-                      onModeChange = themeStore::set,
-                      appVersion = updates.currentVersion,
-                      onBack = ::back,
-                      updateRow = if (updates.isEnabled) ({ UpdateSettingsRow(updates) }) else null,
-                    )
-                  }
-                },
+    ThemeRevealHost(themeKey = mode) {
+      CompositionLocalProvider(LocalShellController provides controller) {
+        Surface {
+          SharedTransitionLayout {
+            val entries =
+              rememberDecoratedNavEntries(
+                backStack = backStack,
+                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+                entryProvider =
+                  entryProvider<ShellRoute> {
+                    entry<ShellRoute.Home> { home() }
+                    entry<ShellRoute.Settings> {
+                      SettingsScreen(
+                        mode = mode,
+                        onModeChange = themeStore::set,
+                        appVersion = updates.currentVersion,
+                        onBack = ::back,
+                        updateRow = if (updates.isEnabled) ({ UpdateSettingsRow(updates) }) else null,
+                      )
+                    }
+                  },
+              )
+            val sceneState =
+              rememberSceneState(
+                entries = entries,
+                sceneStrategies = listOf(SinglePaneSceneStrategy()),
+                sharedTransitionScope = this@SharedTransitionLayout,
+                onBack = ::back,
+              )
+            val backEventState = rememberNavigationEventState(sceneState)
+            NavigationBackHandler(sceneState, backEventState, onBackCompleted = ::back)
+            NavDisplay(
+              sceneState = sceneState,
+              navigationEventState = backEventState,
+              transitionSpec = NavTransitions.push(),
+              popTransitionSpec = NavTransitions.pop(),
+              predictivePopTransitionSpec = NavTransitions.predictivePop(),
             )
-          val sceneState =
-            rememberSceneState(
-              entries = entries,
-              sceneStrategies = listOf(SinglePaneSceneStrategy()),
-              sharedTransitionScope = this@SharedTransitionLayout,
-              onBack = ::back,
-            )
-          val backEventState = rememberNavigationEventState(sceneState)
-          NavigationBackHandler(sceneState, backEventState, onBackCompleted = ::back)
-          NavDisplay(
-            sceneState = sceneState,
-            navigationEventState = backEventState,
-            transitionSpec = NavTransitions.push(),
-            popTransitionSpec = NavTransitions.pop(),
-            predictivePopTransitionSpec = NavTransitions.predictivePop(),
-          )
+          }
         }
+        UpdateDialog(updates)
+        DiagnosticsHost()
       }
-      UpdateDialog(updates)
-      DiagnosticsHost()
     }
   }
 }
