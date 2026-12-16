@@ -33,7 +33,7 @@
     <!-- Protected launch (shortcut, or widget) -->
     <string name="guide_widget_title">Watched app still complains?</string>
     <string name="guide_widget_lead">A few apps check before WardenPlus can switch settings off, so opened from their own icon they still see them on. A WardenPlus shortcut fixes this: it switches settings off first, then opens the app.</string>
-    <string name="guide_widget_add">Under Apps to watch, tap Add home screen shortcut and confirm.</string>
+    <string name="guide_widget_add">Under Apps to watch, tap Pin single app and confirm.</string>
     <string name="guide_widget_close">If that app is open, force stop it once (that app, not WardenPlus): long-press its icon, tap App info, then Force stop.</string>
     <string name="guide_widget_open">From then on, always open the app from that shortcut, not its own icon from the drawer or from Recents.</string>
     <string name="guide_widget_note">Only needed for apps that still complain. The shortcut usually has a small WardenPlus badge and can go in a folder like any icon. Leaving the app restores everything as usual.</string>

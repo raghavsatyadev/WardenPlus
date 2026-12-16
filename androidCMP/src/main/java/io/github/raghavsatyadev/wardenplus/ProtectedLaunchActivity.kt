@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -144,6 +145,25 @@ class ProtectedLaunchActivity : ComponentActivity() {
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+
+        /**
+         * Click template of the Protected apps widget's grid: each tile fills in its package with
+         * [groupFillIn]. Mutable, or the fill-in would be dropped; explicit, as a mutable one must be.
+         * No widget id, so an uninstalled app never redraws it as a single-app widget.
+         */
+        fun groupTemplate(context: Context): PendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, ProtectedLaunchActivity::class.java)
+                .setAction(ACTION_GROUP_LAUNCH)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0,
+        )
+
+        fun groupFillIn(packageName: String): Intent = Intent().putExtra(EXTRA_PACKAGE, packageName)
+
+        private const val ACTION_GROUP_LAUNCH = "io.github.raghavsatyadev.wardenplus.action.GROUP_LAUNCH"
 
         /**
          * What a Protected launch shortcut runs. Shortcuts need an action; with no widget id, an

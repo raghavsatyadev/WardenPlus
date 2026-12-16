@@ -18,8 +18,7 @@
     <string name="widget_config_open_warden">Open WardenPlus</string>
 
     <!-- From Apps to watch: placing a Protected launch shortcut from inside WardenPlus -->
-    <string name="shortcut_add">Add home screen shortcut</string>
-    <string name="shortcut_add_hint">App still complains? Add a WardenPlus shortcut for it here and always open the app from that shortcut, not its own icon from the drawer or from Recents.</string>
+    <string name="shortcut_add_hint">App still complains? Open it from the home screen through WardenPlus, not from its own icon or Recents. If it is already open, force stop it once first.</string>
     <string name="shortcut_add_choose_title">Add a shortcut for</string>
     <string name="shortcut_add_for_cd">Add %1$s shortcut</string>
     <string name="shortcut_add_cancel">Cancel</string>
@@ -44,4 +43,20 @@
     <string name="launch_paused">WardenPlus is paused. Opening %1$s as usual.</string>
     <string name="launch_not_watched">%1$s isn\'t in Apps to watch. Opening it as usual.</string>
     <string name="launch_timed_out">Couldn\'t switch settings off in time. Opening %1$s anyway.</string>
+
+    <!-- Group shortcut, its app list and the resizable group widget -->
+    <string name="widget_group_label">Protected apps</string>
+    <string name="widget_group_description">All your watched apps in one resizable, scrolling grid. Each opens with its settings already off.</string>
+    <plurals name="widget_group_count">
+        <item quantity="one">%1$d app watched</item>
+        <item quantity="other">%1$d apps watched</item>
+    </plurals>
+    <string name="widget_group_empty">No apps to open yet. Add them in WardenPlus.</string>
+    <string name="widget_group_refresh_cd">Refresh apps</string>
+    <string name="widget_group_open_cd">Open WardenPlus</string>
+    <string name="widget_group_manage">Manage apps</string>
+    <string name="widget_group_close">Close</string>
+    <string name="shortcut_group_added">Protected apps shortcut added. If a watched app is open, force stop it once, then open it from here.</string>
+    <string name="shortcut_group_unsupported">This launcher can\'t add shortcuts for apps.</string>
+    <string name="widget_group_unsupported">This launcher can\'t add widgets for apps. Long-press the home screen, open Widgets and pick Protected apps.</string>
 </resources>

@@ -4,4 +4,10 @@
     <color name="splash_background">#131D5E</color>
     <!-- Brand accent, used to tint the notification. -->
     <color name="warden_accent">#2F4DD8</color>
+
+    <!-- Protected apps widget; chosen by the in-app Dark/Light switch, not values-night. -->
+    <color name="widget_group_text_dark">#E3E2E9</color>
+    <color name="widget_group_text_secondary_dark">#C5C6D0</color>
+    <color name="widget_group_text_light">#1A1B21</color>
+    <color name="widget_group_text_secondary_light">#45464F</color>
 </resources>

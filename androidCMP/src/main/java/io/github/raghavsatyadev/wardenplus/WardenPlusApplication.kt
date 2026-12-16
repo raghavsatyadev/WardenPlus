@@ -8,7 +8,13 @@ import io.github.raghavsatyadev.appkit.settings.AgentSettingsDrop
 import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
 import io.github.raghavsatyadev.wardenplus.shell.ThemeModeStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * Process-wide setup: opt-in local diagnostics, the update channel of this build flavor, the
@@ -35,9 +41,18 @@ class WardenPlusApplication : Application() {
         updates = createAppUpdates(this)
 
         val scope = MainScope()
-        val transfer = SettingsTransfer(ConfigStore(this), themeStore)
+        val store = ConfigStore(this)
+        val transfer = SettingsTransfer(store, themeStore)
         AgentSettingsDrop(this, scope, { transfer.exportJson() }, { transfer.importJson(it) })
             .register(this)
+
+        // The group widget shows the watch list in the app's theme. Watching the stored values
+        // covers every writer: the picker, settings imports and a corruption reset.
+        scope.launch(Dispatchers.Default) {
+            combine(store.config.map { it.targetPackages }.distinctUntilChanged(), themeStore.mode) { _, _ -> }
+                .catch { }
+                .collect { ProtectedGroupWidgetProvider.updateAll(this@WardenPlusApplication) }
+        }
     }
 
     companion object {

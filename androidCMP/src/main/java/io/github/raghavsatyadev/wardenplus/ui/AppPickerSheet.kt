@@ -65,6 +65,9 @@ import io.github.raghavsatyadev.wardenplus.R
 import kotlinx.coroutines.launch
 
 private val IconSize = 40.dp
+
+/** The biggest any caller draws [AppIcon] (the app tiles); one decode size, as the cache is shared. */
+private val IconDecodeSize = 48.dp
 private val SheetHorizontalPadding = 24.dp
 
 private const val TYPE_HEADER = "header"
@@ -288,7 +291,7 @@ fun AppIcon(
     size: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val px = with(LocalDensity.current) { IconSize.roundToPx() }
+    val px = with(LocalDensity.current) { IconDecodeSize.roundToPx() }
     // Equivalent to produceState keyed by packageName; written out because the Compose lint
     // check ProduceStateDoesNotAssignValue false-positives on this suspend-call shape.
     var icon by remember(packageName) { mutableStateOf(icons.peek(packageName)) }

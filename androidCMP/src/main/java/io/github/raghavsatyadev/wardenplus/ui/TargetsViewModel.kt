@@ -10,6 +10,7 @@ import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.raghavsatyadev.wardenplus.ConfigStore
+import io.github.raghavsatyadev.wardenplus.ProtectedGroupWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -90,6 +91,7 @@ class TargetsViewModel(app: Application) : AndroidViewModel(app) {
         packagesSeq = changed.sequenceNumber
         if (changed.packageNames.any { it != ownPackage }) {
             appsChanged.value++
+            ProtectedGroupWidgetProvider.updateAll(getApplication())
             loadApps(readSeq = false)
         }
     }

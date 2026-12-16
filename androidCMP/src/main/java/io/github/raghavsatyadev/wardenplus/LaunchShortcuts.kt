@@ -11,6 +11,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
+import io.github.raghavsatyadev.wardenplus.ui.ProtectedGroupActivity
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -36,6 +37,36 @@ object LaunchShortcuts {
      * [LaunchWidgets.added]: the shortcut itself is the lasting proof.
      */
     val added: SharedFlow<PlacedLaunch> = _added.asSharedFlow()
+
+    private val _groupAdded = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The "Protected apps" group shortcut was just placed. */
+    val groupAdded: SharedFlow<Unit> = _groupAdded.asSharedFlow()
+
+    /**
+     * Asks the launcher to place one shortcut for all watched apps; it opens
+     * [ProtectedGroupActivity]. False when the launcher can't or refused.
+     */
+    fun pinGroupShortcut(context: Context): Boolean = runCatching {
+        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) return false
+        val shortcut = ShortcutInfoCompat.Builder(context, GROUP_SHORTCUT_ID)
+            .setShortLabel(context.getString(R.string.widget_group_label))
+            .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
+            .setIntent(Intent(context, ProtectedGroupActivity::class.java).setAction(Intent.ACTION_MAIN))
+            .build()
+        // The action keeps this PendingIntent apart from every per-app one.
+        val callback = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, LaunchShortcutPinReceiver::class.java).setAction(ACTION_GROUP_PINNED),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        ShortcutManagerCompat.requestPinShortcut(context, shortcut, callback.intentSender)
+    }.getOrDefault(false)
+
+    internal fun groupPinned() {
+        _groupAdded.tryEmit(Unit)
+    }
 
     /** True when the launcher can place a shortcut at an app's request (most can; some can't). */
     fun canRequestPin(context: Context): Boolean =
@@ -92,6 +123,8 @@ object LaunchShortcuts {
     internal const val EXTRA_PACKAGE = "io.github.raghavsatyadev.wardenplus.extra.SHORTCUT_PACKAGE"
 
     private const val SHORTCUT_ID_PREFIX = "launch_"
+    private const val GROUP_SHORTCUT_ID = "protected_apps"
+    internal const val ACTION_GROUP_PINNED = "io.github.raghavsatyadev.wardenplus.action.GROUP_SHORTCUT_PINNED"
 
     /** The visible part of the icon; an adaptive icon's layers reach a quarter further each side. */
     private const val ICON_DP = 72
@@ -103,6 +136,10 @@ object LaunchShortcuts {
  */
 class LaunchShortcutPinReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == LaunchShortcuts.ACTION_GROUP_PINNED) {
+            LaunchShortcuts.groupPinned()
+            return
+        }
         val pkg = intent.getStringExtra(LaunchShortcuts.EXTRA_PACKAGE) ?: return
         LaunchShortcuts.pinned(context.applicationContext, pkg)
     }

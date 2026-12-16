@@ -52,7 +52,7 @@ Then, in the app:
 Some banking, payment, ID and trading apps refuse to run while Developer options, USB debugging or an accessibility app is on. WardenPlus watches the app in front. When a watched app opens, it switches the chosen settings off for real; nothing is spoofed. About 15 seconds after you leave, or when the screen turns off, it puts back exactly what was there: the same accessibility services in the same order, and anything already off stays off.
 
 - **Exact restore.** The previous state is saved before anything is switched off, so a crash or reboot mid-session is restored on the next start.
-- **Protected launch.** Some apps check the instant they open. A home screen shortcut or widget from WardenPlus switches the settings off first, then opens the app.
+- **Protected launch.** Some apps check the instant they open. A home screen shortcut or widget from WardenPlus switches the settings off first, then opens the app. Pin one app, or all of them as a group shortcut or a resizable, scrolling widget.
 - **Hide apps.** With Shizuku, chosen apps can be hidden while a watched app is open.
 - **Pause** for 15 minutes, an hour, or until the screen turns off. Pause 1 hour is one tap on the notification.
 - **Quick Settings tile** to turn the monitor on or off.

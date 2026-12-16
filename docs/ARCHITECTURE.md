@@ -40,6 +40,8 @@ flowchart TB
         PIN[LaunchWidgetPinReceiver]
         SHORT[Protected launch shortcut]
         SPIN[LaunchShortcutPinReceiver]
+        GWIDGET[ProtectedGroupWidgetProvider]
+        GROUP[ProtectedGroupActivity]
         PLA[ProtectedLaunchActivity]
     end
 
@@ -85,6 +87,9 @@ flowchart TB
     PIN -->|bind| WS
     WIDGET -->|tap| PLA
     SHORT -->|tap| PLA
+    GWIDGET -->|tap| PLA
+    GROUP -->|tap| PLA
+    GWIDGET & GROUP -->|read| CFG
     PLA -->|protectLaunch| FMS
 
     FMS -->|poll| USM
@@ -119,6 +124,8 @@ flowchart TB
 | `LaunchShortcuts` | The **Protected launch** home-screen shortcut: a pinned shortcut whose intent opens one watched app through `ProtectedLaunchActivity`. Unlike a widget it can go in a launcher folder. Stores nothing; the intent carries the package. See [Adding a shortcut from inside WardenPlus](#adding-a-shortcut-from-inside-wardenplus). |
 | `LaunchShortcutPinReceiver` | Not exported. Success callback for a shortcut placed from inside WardenPlus: reports the app's label on `LaunchShortcuts.added`. |
 | `ProtectedLaunchActivity` | Invisible trampoline behind the widget and the shortcut: asks the service to protect the app, waits for `Protecting`, then opens it. Never writes settings itself. |
+| `ProtectedGroupWidgetProvider` / `ProtectedGroupWidgetService` | The **Protected apps** widget: all watched, launchable apps in a resizable `GridView` (`RemoteViewsFactory`). Tiles fill their package into one mutable, explicit `PendingIntent` template to `ProtectedLaunchActivity`, with no widget id. Stores nothing. Redrawn by `updateAll`: `WardenPlusApplication` collects the watch list and theme, `TargetsViewModel` calls it when installed apps change, `BootReceiver` after a boot or update, and the widget has a refresh button. On Android 12+ a short widget drops its header. Colors follow the in-app Dark/Light choice. |
+| `ProtectedGroupActivity` (ui) | Behind the **Protected apps** group shortcut (`LaunchShortcuts.pinGroupShortcut`): the watched apps as tiles in a dialog over the home screen. A tap goes through `ProtectedLaunchActivity`; it never writes settings. |
 | `LaunchWidgetConfigActivity` (ui) | Picks the widget's app from the watched apps, when it is placed or when its app is gone. |
 
 ### Data model
@@ -287,7 +294,7 @@ sequenceDiagram
 
 #### Adding a shortcut from inside WardenPlus
 
-**Add home screen shortcut** (Apps to watch, or the menu a watched app's chip opens) calls `LaunchShortcuts.requestPin`, which is `ShortcutManagerCompat.requestPinShortcut` (androidx.core) with:
+**Pin single app** (Apps to watch), or **Pin single app shortcut** in a tile's menu, calls `LaunchShortcuts.requestPin`, which is `ShortcutManagerCompat.requestPinShortcut` (androidx.core) with:
 - id `launch_<package>` and the app's label;
 - an intent to `ProtectedLaunchActivity` (`ACTION_MAIN`, since shortcuts need an action) with the package as an extra. The launcher starts it as WardenPlus through `LauncherApps`, so the activity stays unexported;
 - the app's own icon. An `AdaptiveIconDrawable` goes in unmasked at full layer size (`createWithAdaptiveBitmap`), so the launcher shapes it like any icon instead of shrinking it onto a plain background. WardenPlus draws no badge: Launcher3-based launchers badge a pinned shortcut with the publisher's icon themselves, which tells it apart from the app's own icon (checked on a Moto launcher). A badge of WardenPlus's own would show twice there;
@@ -410,7 +417,7 @@ A single `MainActivity` hosts a scrolling column of section cards, with the guid
 flowchart TB
     MA[MainActivity] --> SC[StatusCard<br/>state, start/stop, pause, problems]
     MA --> SS[SetupSection<br/>numbered checklist]
-    MA --> TS[TargetsSection - Apps to watch<br/>chips + AppPickerSheet]
+    MA --> TS[TargetsSection - Apps to watch<br/>app tiles + AppPickerSheet]
     MA --> PS[ProtectionsSection - What to switch off<br/>toggles, live values, a11y multi-select, self-test]
     MA --> AS[ActivitySection<br/>recent sessions]
     MA -.overlay.-> GS[GuideScreen]
@@ -423,7 +430,7 @@ flowchart TB
 
 - **UX rules** (Apple's design principles, expressed in Material so the app stays familiar on Android):
   - *Common path first:* the screen reads status, setup, apps to watch, then what to switch off; most people never change the defaults below the apps. Once every setup step is done, the Setup card moves to the bottom. That is decided when the screen comes back from being fully hidden (`ON_START`), so finishing the last step never sends the card away mid-look, and an undone step brings it back to the top at once. Help works the same way, with its order fixed when it opens: once the required steps are done, "Not working?" and the shortcut card come right after the restore promise, and "Set up once" goes last.
-  - *Watched apps:* tapping a chip opens a menu anchored to it, **Add home screen shortcut** and **Remove**, rather than removing the app on any tap. TalkBack gets both as custom actions on the chip.
+  - *Watched apps:* a grid of app tiles (3 columns, 4 when wide, 2 at very large text). Tapping a tile opens a menu anchored to it, **Open protected**, **Pin single app shortcut** and **Remove**, rather than removing the app on any tap. TalkBack gets all three as custom actions on the tile. Below the grid: the group shortcut, the group widget and a single app shortcut.
   - *Forgiveness:* destructive actions (removing a watched app, clearing activity) offer **Undo** through `offerUndo` and the screen's `LocalSnackbarHostState`. A confirmation dialog is kept only for the self-test, which really does drop adb.
   - *Mapping:* a protection's subtitle describes the phone ("Currently on", "Currently off") or says WardenPlus leaves it alone ("Left as is"), so it never contradicts its switch.
   - *Wayfinding:* system Back closes the guide overlay rather than leaving the app. Each "Finish setup" item is a button that goes straight to its fix: usage access opens Settings, a missing app or service opens its picker (picker visibility lives in `MainScreen` for this), and the grant scrolls the Setup card into view.

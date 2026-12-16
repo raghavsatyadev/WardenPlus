@@ -26,6 +26,8 @@ class BootReceiver : BroadcastReceiver() {
                 if (store.config.first().monitorEnabled) {
                     runCatching { ForegroundMonitorService.start(appContext) }
                 }
+                // Apps may have been removed or updated since the widget was last drawn.
+                runCatching { ProtectedGroupWidgetProvider.refreshAll(appContext) }
             } finally {
                 pending.finish()
             }

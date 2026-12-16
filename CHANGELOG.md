@@ -6,6 +6,15 @@ All notable changes to WardenPlus are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Protected apps group shortcut: one home screen icon that lists every watched app and opens the one you tap with protection.
+- Protected apps widget: a resizable, scrolling grid of the watched apps.
+
+### Changed
+
+- Apps to watch is a grid of app tiles. A tile's menu can open the app with protection, pin its shortcut or remove it.
+
 ## [1.4.3] - 2026-12-15
 
 First WardenPlus release.

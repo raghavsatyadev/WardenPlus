@@ -24,4 +24,9 @@
     <style name="Theme.WardenPlus.Invisible" parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowAnimationStyle">@null</item>
     </style>
+
+    <!-- Protected apps list: Compose draws the scrim and card over the home screen. -->
+    <style name="Theme.WardenPlus.Overlay" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

@@ -108,6 +108,34 @@
             android:taskAffinity=""
             android:theme="@style/Theme.WardenPlus.Invisible" />
 
+        <!-- Protected apps group widget; BIND_REMOTEVIEWS keeps its service to the system. -->
+        <receiver
+            android:name=".ProtectedGroupWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_group_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/protected_group_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".ProtectedGroupWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- Behind the Protected apps group shortcut: the watched apps over the home screen. -->
+        <activity
+            android:name=".ui.ProtectedGroupActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/widget_group_label"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.WardenPlus.Overlay" />
+
         <activity
             android:name=".ui.LaunchWidgetConfigActivity"
             android:excludeFromRecents="true"

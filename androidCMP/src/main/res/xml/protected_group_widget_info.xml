@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All watched apps in a scrolling grid. No maxResize*: it can be stretched to the whole screen.
+     Never updates on a timer: WardenPlus redraws it when the watch list or theme changes. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_group_description"
+    android:initialLayout="@layout/widget_group"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="56dp"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_group_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    tools:targetApi="s" />
