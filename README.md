@@ -14,6 +14,18 @@ Switches off Developer options, USB debugging and accessibility services while a
 
 </div>
 
+<p align="center">
+  <img src="docs/screenshots/protect.png" width="28%" alt="Protect tab with setup checklist" />
+  <img src="docs/screenshots/rules.png" width="28%" alt="Rules tab with toggles and Shizuku app hiding" />
+  <img src="docs/screenshots/activity.png" width="28%" alt="Activity log and setup guide" />
+</p>
+
+## In action
+
+<p align="center">
+  <img src="docs/media/demo.gif" width="260" alt="WardenPlus Protect, Rules, and Activity demo" />
+</p>
+
 ## Install
 
 1. Download `WardenPlus-<version>.apk` from the [latest release](https://github.com/raghavsatyadev/WardenPlus/releases/latest) and open it on your phone.
