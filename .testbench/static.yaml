@@ -1,0 +1,44 @@
+# Read-only source guards, run from the project root in cmd.exe. No Gradle.
+- id: wardenplus_static_01_play_safe_manifest
+  project_id: wardenplus
+  name: "Static - Prod build has no network or install permissions"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  timeout_sec: 60
+  command: >-
+    powershell -NoProfile -Command "$ErrorActionPreference='Stop';
+    $prod=([xml](Get-Content -Raw androidCMP/src/Prod/AndroidManifest.xml)).manifest.'uses-permission';
+    $bad=@('INTERNET','REQUEST_INSTALL_PACKAGES','REQUEST_DELETE_PACKAGES') | Where-Object { $p='android.permission.'+$_; -not ($prod | Where-Object { $_.name -eq $p -and $_.node -eq 'remove' }) };
+    if ($bad) { Write-Output ('Prod manifest does not remove: '+($bad -join ', ')); exit 1 };
+    if (Select-String -Path androidCMP/src/main/AndroidManifest.xml -Pattern 'permission\.(INTERNET|REQUEST_INSTALL_PACKAGES|REQUEST_DELETE_PACKAGES)') { Write-Output 'main manifest declares a Play-unsafe permission'; exit 1 };
+    if (Select-String -Path androidCMP/build.gradle.kts -Pattern '^\s*(implementation|api|.ProdImplementation.)\(.*updater\.android\.installer') { Write-Output 'Updater installer reaches the Prod build'; exit 1 }"
+
+- id: wardenplus_static_02_no_follow_system
+  project_id: wardenplus
+  name: "Static - No Follow System theme option"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  timeout_sec: 60
+  command: >-
+    powershell -NoProfile -Command "$ErrorActionPreference='Stop';
+    $hit=Get-ChildItem androidCMP/src,composeApp/src -Recurse -Include *.kt,*.xml | Select-String -Pattern 'Follow System|follow_system|isSystemInDarkTheme|AppThemeMode\.SYSTEM';
+    if ($hit) { $hit | ForEach-Object { Write-Output ($_.Path+':'+$_.LineNumber) }; exit 1 }"
+
+- id: wardenplus_static_03_string_parity
+  project_id: wardenplus
+  name: "Static - Qualified and translated strings exist in the default locale"
+  journey: static
+  driver: static_cmd
+  tier: nightly
+  target_surface: host
+  timeout_sec: 60
+  command: >-
+    powershell -NoProfile -Command "$ErrorActionPreference='Stop';
+    $bad=foreach ($res in 'androidCMP/src/main/res','composeApp/src/commonMain/composeResources') {
+    $base=@(Get-ChildItem ($res+'/values/*.xml') | ForEach-Object { ([xml](Get-Content -Raw -Encoding UTF8 $_.FullName)).resources.ChildNodes.name });
+    Get-ChildItem ($res+'/values-*/*.xml') | ForEach-Object { ([xml](Get-Content -Raw -Encoding UTF8 $_.FullName)).resources.string.name } | Where-Object { $_ -and ($base -notcontains $_) } };
+    if ($bad) { Write-Output ('Missing from default values: '+($bad -join ', ')); exit 1 }"

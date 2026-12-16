@@ -1,0 +1,138 @@
+# Adaptive setup guide. Every flow clears app data (emulators only).
+# Never taps the grant actions (Allow, Get Shizuku, Authorize, Exempt): they leave the app.
+- id: wardenplus_onboarding_01_paths
+  project_id: wardenplus
+  name: "Onboarding - ADB and Shizuku branches, Back, finish"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 420
+  component_tags: ["WardenPlus", "WardenSetup", "AppKit"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: wait_for_ui_text, value: "How will you grant WardenPlus?"}
+    - {action: scroll_to_text, target: "Computer / Desktop ADB Helper"}
+    - {action: tap_text, target: "Computer / Desktop ADB Helper"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Grant permissions with ADB"}
+    - {action: scroll_to_text, target: "One-time ADB grant"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait, value: "1.5"}
+    - {action: swipe_down}
+    - {action: assert_ui_text, value: "How will you grant WardenPlus?"}
+    - {action: scroll_to_text, target: "On-device with Shizuku"}
+    - {action: tap_text, target: "On-device with Shizuku"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Grant permissions on-device"}
+    - {action: scroll_to_text, target: "Secure settings via Shizuku"}
+    - {action: assert_ui_not_text, value: "One-time ADB grant"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Automatic hardening, zero spoofing"}
+    - {action: scroll_to_text, target: "No apps selected yet"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "WardenPlus is set up"}
+    - {action: scroll_to_text, target: "Finish in Setup"}
+    - {action: scroll_to_text, target: "Pick on Home"}
+    - {action: tap_text, target: "Open WardenPlus"}
+    - {action: wait, value: "1.5"}
+    - {action: wait_for_ui_text, value: "Finish setup"}
+    - {action: relaunch}
+    - {action: wait_for_ui_text, value: "Finish setup"}
+    - {action: assert_ui_not_text, value: "How will you grant WardenPlus?"}
+  visual_expectations:
+    - "A setup-path choice screen lists three options: on-device with Shizuku, computer/desktop ADB helper, and full lock plus hide apps"
+    - "The ADB branch shows an ADB grant step and the Shizuku branch shows a Shizuku grant step instead"
+    - "Back returns from the setup step to the path choice"
+    - "The final screen says WardenPlus is set up and opens a home screen with a Finish setup card"
+  forbidden_visuals:
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Onboarding shown again after the relaunch"
+    - "Overlapping or clipped onboarding text or buttons"
+
+- id: wardenplus_onboarding_02_full_hide_skip
+  project_id: wardenplus
+  name: "Onboarding - Full Lock + Hide branch, Skip persists"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 300
+  component_tags: ["WardenPlus", "WardenSetup", "AppKit"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: wait_for_ui_text, value: "How will you grant WardenPlus?"}
+    - {action: scroll_to_text, target: "Full Lock + Hide Apps (Shizuku)"}
+    - {action: tap_text, target: "Full Lock + Hide Apps (Shizuku)"}
+    - {action: tap_text, target: "Continue"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Grant permissions on-device"}
+    - {action: scroll_to_text, target: "Notifications (optional)"}
+    - {action: tap_text, target: "Skip"}
+    - {action: wait, value: "1.5"}
+    - {action: wait_for_ui_text, value: "Finish setup"}
+    - {action: relaunch}
+    - {action: wait_for_ui_text, value: "Finish setup"}
+    - {action: assert_ui_not_text, value: "How will you grant WardenPlus?"}
+  visual_expectations:
+    - "The full lock plus hide branch adds an optional Notifications item to the setup step"
+    - "Skip lands on the home screen with a Finish setup card, and a relaunch stays there"
+  forbidden_visuals:
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Onboarding shown again after Skip and relaunch"
+
+- id: wardenplus_onboarding_03_replay
+  project_id: wardenplus
+  name: "Onboarding - Re-run Setup Guide from Settings, Back and Skip"
+  journey: onboarding
+  driver: androidworld
+  tier: nightly
+  precondition: fresh_install
+  target_surface: android
+  destructive: true
+  timeout_sec: 300
+  component_tags: ["WardenPlus", "WardenSetup", "AppKit"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: tap_text, target: "Skip"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait, value: "1.5"}
+    - {action: scroll_to_text, target: "Re-run Setup Guide"}
+    - {action: tap_text, target: "Re-run Setup Guide"}
+    - {action: wait, value: "1.5"}
+    - {action: wait_for_ui_text, value: "How will you grant WardenPlus?"}
+    - {action: press_back}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Finish setup"}
+    - {action: assert_ui_not_text, value: "Re-run Setup Guide|How will you grant WardenPlus?"}
+    - {action: tap_text, target: "Settings"}
+    - {action: scroll_to_text, target: "Re-run Setup Guide"}
+    - {action: tap_text, target: "Re-run Setup Guide"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Skip"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Finish setup"}
+  visual_expectations:
+    - "Settings has a Setup Guide group with a Re-run Setup Guide row that opens the setup-path choice"
+    - "System Back and Skip both return from the replayed guide straight to the home screen"
+  forbidden_visuals:
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "App closes to the launcher on Back from the replayed guide"

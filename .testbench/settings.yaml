@@ -1,0 +1,127 @@
+# Theme default is Dark. Flows normalize to Dark first and restore it at the end.
+# No export/import UI exists: it is the adb AgentSettingsDrop only.
+- id: wardenplus_settings_01_theme_persistence
+  project_id: wardenplus
+  name: "Settings - Top-bar Dark/Light toggle persists across relaunch"
+  journey: settings
+  driver: androidworld
+  tier: smoke
+  precondition: logged_in
+  target_surface: android
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["WardenPlus", "AppKit"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: tap_text_optional, target: "Skip"}
+    - {action: tap_text_optional, target: "Switch to dark theme"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Switch to light theme"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Switch to dark theme"}
+    - {action: relaunch}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Switch to dark theme"}
+    - {action: tap_text, target: "Switch to dark theme"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Switch to light theme"}
+  visual_expectations:
+    - "The app switches from a dark to a light colour scheme with a circular reveal"
+    - "After the relaunch the app is still light, then returns to dark when toggled back"
+    - "Status and navigation bar icons stay readable in both themes"
+  forbidden_visuals:
+    - "Dark theme flashing back after the light relaunch"
+    - "A Follow System theme option"
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"
+
+- id: wardenplus_settings_02_screen_diagnostics_back
+  project_id: wardenplus
+  name: "Settings - Sections, Diagnostics & Logs off by default, Back arrow and system Back"
+  journey: settings
+  driver: androidworld
+  tier: nightly
+  precondition: logged_in
+  target_surface: android
+  privacy_blur: true
+  timeout_sec: 300
+  component_tags: ["WardenPlus", "AppKit"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: tap_text_optional, target: "Skip"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Diagnostics & Logs"}
+    - {action: wait, value: "1.5"}
+    - {action: wait_for_ui_text, value: "Report Bug or Feedback|Local crash & diagnostic logs|Enable local crash & bug logs?"}
+    - {action: press_back}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Appearance"}
+    - {action: assert_ui_text, value: "Dark theme"}
+    - {action: assert_ui_text, value: "Re-run Setup Guide"}
+    - {action: scroll_to_text, target: "Local crash & diagnostic logs"}
+    - {action: scroll_to_text, target: "Free software under the GNU GPL"}
+    - {action: tap_text, target: "Back"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Protect"}
+    - {action: assert_ui_not_text, value: "Appearance"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait, value: "1.5"}
+    - {action: press_back}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Protect"}
+    - {action: assert_ui_not_text, value: "Appearance"}
+    - {action: assert_foreground}
+  visual_expectations:
+    - "The home diagnostics button opens a report or diagnostics panel that Back closes"
+    - "Settings shows Appearance, Setup Guide, Diagnostics & Logs and About groups"
+    - "The Back arrow and system Back use the same pop transition to home"
+  forbidden_visuals:
+    - "A Follow System theme option"
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "App closes to the launcher on Back from Settings"
+
+- id: wardenplus_settings_03_theme_switch_row
+  project_id: wardenplus
+  name: "Settings - Dark theme switch row changes the theme"
+  journey: settings
+  driver: androidworld
+  tier: nightly
+  precondition: logged_in
+  target_surface: android
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["WardenPlus", "AppKit"]
+  steps:
+    - {action: launch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: tap_text_optional, target: "Skip"}
+    - {action: tap_text_optional, target: "Switch to dark theme"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Dark theme"}
+    - {action: wait, value: "1.5"}
+    - {action: press_back}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Switch to dark theme"}
+    - {action: tap_text, target: "Settings"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Dark theme"}
+    - {action: wait, value: "1.5"}
+    - {action: press_back}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Switch to light theme"}
+  visual_expectations:
+    - "The Settings switch turns the whole app light, including home, then dark again"
+  forbidden_visuals:
+    - "Settings and home showing different themes"
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"

@@ -1,0 +1,24 @@
+# Compose Desktop ADB grant helper. Needs the app already running (projects.yaml has no exe_path).
+# Onboarding must already be done in the desktop app, so the helper home is showing.
+# Attach-only: never clicks "Grant WardenPlus now" / "Grant now", which change a connected phone.
+- id: wardenplus_desktop_01_helper_window
+  project_id: wardenplus
+  name: "Desktop - Grant Helper window attaches and renders"
+  journey: core
+  driver: desktop_cua
+  tier: nightly
+  precondition: logged_in
+  target_surface: desktop
+  privacy_blur: true
+  component_tags: ["WardenPlus", "AppKit"]
+  steps:
+    - {action: assert_window, target: "WardenPlus"}
+    - {action: wait, value: "3"}
+    - {action: assert_text, value: "Manual adb commands"}
+    - {action: assert_window, target: "WardenPlus"}
+  visual_expectations:
+    - "A WardenPlus window shows the grant helper with a phone status card and Manual adb commands"
+  forbidden_visuals:
+    - "Blank white or black window"
+    - "Java exception or error dialog"
+    - "Clipped or overlapping text"

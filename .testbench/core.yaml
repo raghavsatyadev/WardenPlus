@@ -1,0 +1,136 @@
+# Read-only core journeys. NEVER tap: Start monitor, Test on this device / Run test, Pause, any
+# switch or checkbox, app rows in the picker, hidden-app actions, or Custom settings presets.
+# With the grant in place those change real device settings (USB debugging off would drop adb).
+# Works both on a clean non-root emulator (no Shizuku, "Finish setup") and on a configured phone.
+- id: wardenplus_core_01_home_tabs
+  project_id: wardenplus
+  name: "Core - Home status, Protect / Rules / Activity tabs, Back to Protect"
+  journey: core
+  driver: androidworld
+  tier: smoke
+  precondition: logged_in
+  target_surface: android
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["WardenPlus", "WardenPlusMonitor", "WardenSetup", "AppKit"]
+  steps:
+    - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: tap_text_optional, target: "Skip"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_foreground}
+    - {action: wait_for_ui_text, value: "Finish setup|Monitor off|Watching|Protecting|Paused until"}
+    - {action: assert_ui_text, value: "Protect"}
+    - {action: tap_text, target: "Rules"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "What to switch off"}
+    - {action: scroll_to_text, target: "Developer options"}
+    - {action: scroll_to_text, target: "Apps to hide|Hidden apps"}
+    - {action: scroll_to_text, target: "Custom settings"}
+    - {action: swipe_down}
+    - {action: swipe_down}
+    - {action: swipe_down}
+    - {action: tap_text, target: "Activity"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Recent activity"}
+    - {action: press_back}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Finish setup|Monitor off|Watching|Protecting|Paused until"}
+    - {action: assert_ui_not_text, value: "Recent activity|What to switch off"}
+    - {action: assert_foreground}
+  visual_expectations:
+    - "Home shows a WardenPlus title, a protection status card and a Protect / Rules / Activity bottom bar"
+    - "Rules lists the protections to switch off, and Activity shows recent activity"
+    - "Back from a secondary tab returns to the Protect tab"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Unhandled error banner or stacktrace visible on screen"
+    - "App closes to the launcher on Back from a secondary tab"
+
+- id: wardenplus_core_02_app_picker_search
+  project_id: wardenplus
+  name: "Core - Apps to watch picker: search, no match, clear (no selection)"
+  journey: core
+  driver: androidworld
+  tier: nightly
+  precondition: logged_in
+  target_surface: android
+  privacy_blur: true
+  timeout_sec: 300
+  component_tags: ["WardenPlus", "AppKit"]
+  steps:
+    - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: tap_text_optional, target: "Skip"}
+    - {action: wait, value: "1.5"}
+    - {action: scroll_to_text, target: "Choose apps|Add or remove apps", value: "10"}
+    - {action: tap_text, target: "Choose apps|Add or remove apps"}
+    - {action: wait, value: "1.5"}
+    - {action: wait_for_ui_text, value: "All apps|Selected"}
+    - {action: tap_text, target: "Search apps"}
+    - {action: type, value: "com.android"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_not_text, value: "No apps match"}
+    - {action: tap_text, target: "Clear search"}
+    - {action: type, value: "zzqxnomatch"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "No apps match"}
+    - {action: tap_text, target: "Clear search"}
+    - {action: wait_for_ui_text, value: "All apps|Selected"}
+    - {action: tap_text, target: "Done"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_not_text, value: "Search apps"}
+    - {action: assert_ui_text, value: "Apps to watch"}
+  visual_expectations:
+    - "A bottom sheet lists installed apps with icons and checkboxes under a search field"
+    - "Searching filters the list, a nonsense query shows a no-match message, and clearing restores the list"
+    - "Done closes the sheet and returns to home"
+  forbidden_visuals:
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "Spinner that never finishes in the app list"
+    - "An app checkbox changing state"
+
+- id: wardenplus_core_03_help_guide
+  project_id: wardenplus
+  name: "Core - Help guide, scroll, Back and close button parity"
+  journey: core
+  driver: androidworld
+  tier: nightly
+  precondition: logged_in
+  target_surface: android
+  privacy_blur: true
+  timeout_sec: 240
+  component_tags: ["WardenPlus", "AppKit"]
+  steps:
+    - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
+    - {action: tap_text_optional, target: "Later"}
+    - {action: tap_text_optional, target: "Skip"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Help"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Everything comes back by itself"}
+    - {action: scroll_to_text, target: "Not working?", value: "10"}
+    - {action: scroll_to_text, target: "Updates"}
+    - {action: press_back}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_not_text, value: "Everything comes back by itself|Got it"}
+    - {action: assert_ui_text, value: "Protect"}
+    - {action: tap_text, target: "Help"}
+    - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "Close help"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_not_text, value: "Close help"}
+    - {action: assert_ui_text, value: "Protect"}
+  visual_expectations:
+    - "Help opens over home with a highlighted restore promise, setup steps and troubleshooting cards"
+    - "System Back and the close button both return to the same home screen"
+  forbidden_visuals:
+    - "Blank white or black screen"
+    - "App crash dialog ('keeps stopping' / ANR)"
+    - "A browser opening"
+    - "Help content drawn under the status or navigation bar"
