@@ -28,7 +28,7 @@
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Switch to light theme"}
   visual_expectations:
-    - "The app switches from a dark to a light colour scheme with a circular reveal"
+    - "After the first toggle the whole screen (top bar, cards, bottom bar) is light; the 1 s circular reveal may fall between keyframes and the video starts dark"
     - "After the relaunch the app is still light, then returns to dark when toggled back"
     - "Status and navigation bar icons stay readable in both themes"
   forbidden_visuals:

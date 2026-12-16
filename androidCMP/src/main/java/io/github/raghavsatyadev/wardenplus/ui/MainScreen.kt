@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -169,6 +170,13 @@ internal fun MainScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Each tab keeps its own place: a shared state opened Activity and Rules mid-page.
+    val tabScrolls = MainTab.entries.map { key(it) { rememberScrollState() } }
+    val tabScroll = tabScrolls[activeTab.ordinal]
+    // The bar tints itself from the scrolled distance, so hand it the new tab's.
+    LaunchedEffect(tabScroll) {
+        scrollBehavior.state.contentOffset = -tabScroll.value.toFloat()
+    }
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
@@ -204,7 +212,7 @@ internal fun MainScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(inner)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(tabScroll),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(

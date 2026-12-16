@@ -28,12 +28,15 @@
     - {action: scroll_to_text, target: "Developer options"}
     - {action: scroll_to_text, target: "Apps to hide|Hidden apps"}
     - {action: scroll_to_text, target: "Custom settings"}
-    - {action: swipe_down}
-    - {action: swipe_down}
-    - {action: swipe_down}
+    # Rules is left scrolled to the bottom: each tab must keep its own scroll position.
     - {action: tap_text, target: "Activity"}
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Recent activity"}
+    - {action: tap_text, target: "Rules"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Custom settings"}
+    - {action: tap_text, target: "Activity"}
+    - {action: wait, value: "1.5"}
     - {action: press_back}
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Finish setup|Monitor off|Watching|Protecting|Paused until"}
@@ -42,6 +45,8 @@
   visual_expectations:
     - "Home shows a WardenPlus title, a protection status card and a Protect / Rules / Activity bottom bar"
     - "Rules lists the protections to switch off, and Activity shows recent activity"
+    - "Activity opens at Recent activity even after Rules was scrolled down, and Rules keeps its position"
+    - "An auto-hide switch that is off shows its Shizuku note in neutral text, not error red"
     - "Back from a secondary tab returns to the Protect tab"
   forbidden_visuals:
     - "Blank white or black screen after launch"

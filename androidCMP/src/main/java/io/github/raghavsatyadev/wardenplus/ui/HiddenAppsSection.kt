@@ -105,8 +105,12 @@ fun HiddenAppsSection(
                         ShizukuStatus.NOT_INSTALLED -> "Shizuku is not installed — required to hide apps without root"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (shizukuReady) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.error,
+                    // An optional feature that is switched off has nothing wrong with it.
+                    color = if (shizukuReady || !config.manageHiddenApps) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
                 )
             }
             Switch(checked = config.manageHiddenApps, onCheckedChange = null)
