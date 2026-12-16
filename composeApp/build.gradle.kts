@@ -90,6 +90,7 @@ compose.desktop {
       vendor = "Raghav Satyadev"
       windows {
         menuGroup = "WardenPlus"
+        iconFile.set(project.file("icons/app.ico"))
         upgradeUuid =
           if (isDevDesktop) "5f1d6c2e-9b7a-4e43-8d0c-2a6b1f3e7c91"
           else "b3a8e0d4-6c21-4f5e-9a17-7d4c2e9f0b58"

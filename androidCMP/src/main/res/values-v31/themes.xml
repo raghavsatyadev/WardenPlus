@@ -8,6 +8,6 @@
     -->
     <style name="Theme.WardenPlus.Splash" parent="Theme.WardenPlus">
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_nb3</item>
     </style>
 </resources>
