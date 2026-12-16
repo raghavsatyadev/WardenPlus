@@ -23,15 +23,14 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
+import androidx.compose.material3.FloatingToolbarScrollBehavior
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -75,7 +74,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
+import io.github.raghavsatyadev.appkit.components.FloatingTab
+import io.github.raghavsatyadev.appkit.components.FloatingTabBar
+import io.github.raghavsatyadev.appkit.components.LocalTabBarInset
+import io.github.raghavsatyadev.appkit.components.TabBarInset
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.MonitorStatus
 import io.github.raghavsatyadev.wardenplus.R
@@ -86,13 +88,22 @@ import kotlinx.coroutines.launch
 /** The screen's snackbar host, so sections can offer Undo without threading it through every call. */
 internal val LocalSnackbarHostState = staticCompositionLocalOf { SnackbarHostState() }
 
-internal enum class MainTab(@StringRes val labelRes: Int, val icon: ImageVector) {
-    PROTECT(R.string.main_tab_protect, OnboardingIcons.Shield),
-    RULES(R.string.main_tab_rules, Icons.Filled.Build),
-    ACTIVITY(R.string.main_tab_activity, Icons.Filled.Info),
+internal enum class MainTab(
+    @StringRes val labelRes: Int,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+) {
+    PROTECT(R.string.main_tab_protect, WardenTabIcons.ShieldOutline, WardenTabIcons.ShieldFilled),
+    APPS(R.string.main_tab_apps, WardenTabIcons.AppsOutline, WardenTabIcons.AppsFilled),
+    RULES(R.string.main_tab_rules, WardenTabIcons.RulesOutline, WardenTabIcons.RulesFilled),
+    ACTIVITY(R.string.main_tab_activity, WardenTabIcons.ActivityOutline, WardenTabIcons.ActivityFilled),
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalFoundationApi::class,
+)
 @Composable
 internal fun MainScreen(
     vm: MainViewModel,
@@ -122,7 +133,7 @@ internal fun MainScreen(
                 scope.launch { setupRequester.bringIntoView() }
             }
             MissingStep.PICK_APP -> {
-                activeTab = MainTab.PROTECT
+                activeTab = MainTab.APPS
                 showAppPicker = true
             }
             MissingStep.CHOOSE_A11Y -> {
@@ -170,17 +181,23 @@ internal fun MainScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val tabBarScroll = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
+        FloatingToolbarExitDirection.Bottom,
+    )
     // Each tab keeps its own place: a shared state opened Activity and Rules mid-page.
     val tabScrolls = MainTab.entries.map { key(it) { rememberScrollState() } }
     val tabScroll = tabScrolls[activeTab.ordinal]
     // The bar tints itself from the scrolled distance, so hand it the new tab's.
     LaunchedEffect(tabScroll) {
         scrollBehavior.state.contentOffset = -tabScroll.value.toFloat()
+        tabBarScroll.state.offset = 0f
     }
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .nestedScroll(tabBarScroll),
             contentWindowInsets = ScreenInsets,
             topBar = {
                 TopAppBar(
@@ -199,15 +216,17 @@ internal fun MainScreen(
                     },
                 )
             },
-            bottomBar = {
-                MainNavigationBar(
-                    activeTab = activeTab,
-                    onSelectTab = { activeTab = it },
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHost,
+                    modifier = Modifier.padding(bottom = TabBarInset),
                 )
             },
-            snackbarHost = { SnackbarHost(snackbarHost) },
         ) { inner ->
-            CompositionLocalProvider(LocalSnackbarHostState provides snackbarHost) {
+            CompositionLocalProvider(
+                LocalSnackbarHostState provides snackbarHost,
+                LocalTabBarInset provides TabBarInset,
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -219,12 +238,17 @@ internal fun MainScreen(
                         modifier = Modifier
                             .widthIn(max = ContentMaxWidth)
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 8.dp,
+                                bottom = TabBarInset + 8.dp,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         when (activeTab) {
                             MainTab.PROTECT -> {
-                                // Focused Hero Home: Protection status + ONE primary CTA + Watched Apps.
+                                // VPN-style centerpiece monitor orb + status + inline setup when needed.
                                 StatusCard(
                                     state = monitorState,
                                     config = config,
@@ -256,7 +280,9 @@ internal fun MainScreen(
                                 if (!setup.requiredComplete) {
                                     SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
                                 }
+                            }
 
+                            MainTab.APPS -> {
                                 TargetsSection(
                                     targetsVm,
                                     showPicker = showAppPicker,
@@ -284,6 +310,13 @@ internal fun MainScreen(
                 }
             }
         }
+
+        MainNavigationBar(
+            activeTab = activeTab,
+            onSelectTab = { activeTab = it },
+            scrollBehavior = tabBarScroll,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
 
         val overlayIn = modalTween<Float>()
         val overlayOut = exitTween<Float>()
@@ -314,23 +347,28 @@ internal fun MainScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MainNavigationBar(
     activeTab: MainTab,
     onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
+    scrollBehavior: FloatingToolbarScrollBehavior? = null,
 ) {
-    NavigationBar(modifier = modifier) {
-        MainTab.entries.forEach { tab ->
-            val label = stringResource(tab.labelRes)
-            NavigationBarItem(
-                selected = tab == activeTab,
-                onClick = { onSelectTab(tab) },
-                icon = { Icon(tab.icon, contentDescription = null) },
-                label = { Text(label) },
-            )
-        }
+    val tabs = MainTab.entries.map { tab ->
+        FloatingTab(
+            label = stringResource(tab.labelRes),
+            icon = tab.icon,
+            selectedIcon = tab.selectedIcon,
+        )
     }
+    FloatingTabBar(
+        tabs = tabs,
+        selectedIndex = activeTab.ordinal,
+        onSelect = { index -> onSelectTab(MainTab.entries[index]) },
+        modifier = modifier,
+        scrollBehavior = scrollBehavior,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

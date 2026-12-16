@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +37,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.wardenplus.AppConfig
@@ -163,16 +167,45 @@ internal fun StatusCard(
     }
 
     val scheme = MaterialTheme.colorScheme
-    val active = kind == StatusKind.Watching || kind == StatusKind.Protecting
-    val containerTarget = when (kind) {
-        StatusKind.Watching, StatusKind.Protecting -> scheme.primaryContainer
-        StatusKind.Paused -> scheme.secondaryContainer
-        else -> scheme.surfaceVariant
+    val orbState = when (kind) {
+        StatusKind.SetupIncomplete -> OrbVisualState.SetupIncomplete
+        StatusKind.Off -> OrbVisualState.Off
+        StatusKind.Paused -> OrbVisualState.Paused
+        StatusKind.Starting -> OrbVisualState.Starting
+        StatusKind.Watching, StatusKind.Protecting -> OrbVisualState.Active
     }
-    val contentTarget = when (kind) {
-        StatusKind.Watching, StatusKind.Protecting -> scheme.onPrimaryContainer
-        StatusKind.Paused -> scheme.onSecondaryContainer
-        else -> scheme.onSurfaceVariant
+    val badgeLabel = when (kind) {
+        StatusKind.SetupIncomplete -> stringResource(R.string.main_orb_badge_setup)
+        StatusKind.Off -> stringResource(R.string.main_orb_badge_ready)
+        StatusKind.Paused -> stringResource(R.string.main_orb_badge_paused)
+        StatusKind.Starting -> stringResource(R.string.main_orb_badge_starting)
+        StatusKind.Watching, StatusKind.Protecting -> stringResource(R.string.main_orb_badge_active)
+    }
+    val orbActionDescription = when (kind) {
+        StatusKind.SetupIncomplete -> missing.firstOrNull()?.let { stringResource(it.labelRes) }
+            ?: stringResource(R.string.main_status_finish_setup)
+        StatusKind.Off -> stringResource(R.string.main_orb_tap_to_start)
+        StatusKind.Paused -> stringResource(R.string.main_orb_tap_to_resume)
+        StatusKind.Starting, StatusKind.Watching, StatusKind.Protecting ->
+            stringResource(R.string.main_orb_tap_to_stop)
+    }
+    val orbEnabled = when (kind) {
+        StatusKind.SetupIncomplete -> missing.isNotEmpty() || config.monitorEnabled
+        else -> true
+    }
+    val onOrbClick: () -> Unit = when (kind) {
+        StatusKind.SetupIncomplete -> {
+            {
+                if (config.monitorEnabled) {
+                    onStop()
+                } else {
+                    missing.firstOrNull()?.let(onMissingStep)
+                }
+            }
+        }
+        StatusKind.Off -> onStart
+        StatusKind.Paused -> onResume
+        StatusKind.Starting, StatusKind.Watching, StatusKind.Protecting -> onStop
     }
 
     // Problems, drawn on top of whatever state is showing.
@@ -183,93 +216,130 @@ internal fun StatusCard(
     val exit = exitTween<Float>()
     val sizeSpec = morphTween<IntSize>()
 
-    StatusSurface(containerTarget, contentTarget, modifier) {
-        Column(Modifier.padding(20.dp)) {
-            // The title beside it already says the state, so the dot needs no description.
-            StatusDot(active = active, description = null)
-            Spacer(Modifier.height(12.dp))
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MonitorHeroOrb(
+            visualState = orbState,
+            badgeLabel = badgeLabel,
+            actionDescription = orbActionDescription,
+            enabled = orbEnabled,
+            onClick = onOrbClick,
+        )
 
-            AnimatedContent(
-                targetState = model,
-                transitionSpec = {
-                    (fadeIn(enter) togetherWith fadeOut(exit))
-                        .using(SizeTransform(clip = false) { _, _ -> sizeSpec })
-                },
-                label = "statusText",
-                // The live region sits on this stable container, not on the title: each state is
-                // a new title node, and a screen reader only announces changes to a live region
-                // that already exists. The outgoing state is hidden so only the new one is read.
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            ) { m ->
-                Column(Modifier.hiddenWhileExiting(this)) {
-                    Text(
-                        m.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(m.description, style = MaterialTheme.typography.bodyMedium)
-                    if (m.missing.isNotEmpty()) {
-                        Spacer(Modifier.height(12.dp))
-                        m.missing.forEach { step ->
-                            MissingRow(stringResource(step.labelRes)) { onMissingStep(step) }
+        Spacer(Modifier.height(16.dp))
+
+        AnimatedContent(
+            targetState = model,
+            transitionSpec = {
+                (fadeIn(enter) togetherWith fadeOut(exit))
+                    .using(SizeTransform(clip = false) { _, _ -> sizeSpec })
+            },
+            label = "statusText",
+            // The live region sits on this stable container, not on the title: each state is
+            // a new title node, and a screen reader only announces changes to a live region
+            // that already exists. The outgoing state is hidden so only the new one is read.
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) { m ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .hiddenWhileExiting(this),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    m.title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    color = scheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    m.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+                if (m.missing.isNotEmpty()) {
+                    Spacer(Modifier.height(16.dp))
+                    Surface(
+                        color = scheme.surfaceContainerLow,
+                        contentColor = scheme.onSurface,
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            m.missing.forEach { step ->
+                                MissingRow(stringResource(step.labelRes)) { onMissingStep(step) }
+                            }
                         }
                     }
                 }
             }
+        }
 
-            Column(Modifier.animateContentSize(sizeSpec)) {
-                if (restoreFailed.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    if (restoreFailed == setOf(Protection.HIDDEN_APPS)) {
-                        ProblemCallout(
-                            text = "Couldn't restore hidden apps — start Shizuku, then tap Restore now below.",
-                            actionLabel = "Open Shizuku",
-                            onAction = { context.openShizuku() },
-                        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize(sizeSpec),
+        ) {
+            if (restoreFailed.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                if (restoreFailed == setOf(Protection.HIDDEN_APPS)) {
+                    ProblemCallout(
+                        text = "Couldn't restore hidden apps — start Shizuku, then tap Restore now below.",
+                        actionLabel = "Open Shizuku",
+                        onAction = { context.openShizuku() },
+                    )
+                } else {
+                    val openAction = if (restoreFailed.any { it != Protection.ACCESSIBILITY && it != Protection.HIDDEN_APPS }) {
+                        Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
                     } else {
-                        val openAction = if (restoreFailed.any { it != Protection.ACCESSIBILITY && it != Protection.HIDDEN_APPS }) {
-                            Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
-                        } else {
-                            Settings.ACTION_ACCESSIBILITY_SETTINGS
-                        }
-                        ProblemCallout(
-                            text = stringResource(
-                                R.string.main_problem_restore,
-                                context.protectionNames(restoreFailed),
-                            ),
-                            actionLabel = stringResource(R.string.main_problem_open_settings),
-                            onAction = { openSettings(context, openAction) },
-                        )
+                        Settings.ACTION_ACCESSIBILITY_SETTINGS
                     }
-                }
-                if (failedToDisable.isNotEmpty() && lastRecord != null) {
-                    Spacer(Modifier.height(12.dp))
                     ProblemCallout(
                         text = stringResource(
-                            R.string.main_problem_last_session,
-                            context.protectionNames(failedToDisable),
-                            lastRecord.appLabel,
+                            R.string.main_problem_restore,
+                            context.protectionNames(restoreFailed),
                         ),
+                        actionLabel = stringResource(R.string.main_problem_open_settings),
+                        onAction = { openSettings(context, openAction) },
                     )
                 }
-                if (showTestHint && (kind == StatusKind.Off || kind == StatusKind.Watching)) {
-                    Spacer(Modifier.height(12.dp))
-                    TestHint(onTest = onTest, onDismiss = onDismissTestHint)
-                }
             }
-
-            Spacer(Modifier.height(16.dp))
-            StatusActions(
-                kind = kind,
-                monitorEnabled = config.monitorEnabled,
-                onStart = onStart,
-                onStop = onStop,
-                onPause = onPause,
-                onResume = onResume,
-            )
+            if (failedToDisable.isNotEmpty() && lastRecord != null) {
+                Spacer(Modifier.height(16.dp))
+                ProblemCallout(
+                    text = stringResource(
+                        R.string.main_problem_last_session,
+                        context.protectionNames(failedToDisable),
+                        lastRecord.appLabel,
+                    ),
+                )
+            }
+            if (showTestHint && (kind == StatusKind.Off || kind == StatusKind.Watching)) {
+                Spacer(Modifier.height(16.dp))
+                TestHint(onTest = onTest, onDismiss = onDismissTestHint)
+            }
         }
+
+        Spacer(Modifier.height(20.dp))
+        StatusActions(
+            kind = kind,
+            monitorEnabled = config.monitorEnabled,
+            onStart = onStart,
+            onStop = onStop,
+            onPause = onPause,
+            onResume = onResume,
+        )
     }
 }
 

@@ -105,6 +105,15 @@
 
     <!-- Bottom navigation tabs -->
     <string name="main_tab_protect">Protect</string>
+    <string name="main_tab_apps">Apps</string>
     <string name="main_tab_rules">Rules</string>
     <string name="main_tab_activity">Activity</string>
+    <string name="main_orb_tap_to_start">Tap shield to start protection</string>
+    <string name="main_orb_tap_to_stop">Tap shield to stop protection</string>
+    <string name="main_orb_tap_to_resume">Tap shield to resume protection</string>
+    <string name="main_orb_badge_active">PROTECTION ACTIVE</string>
+    <string name="main_orb_badge_paused">PAUSED</string>
+    <string name="main_orb_badge_ready">READY</string>
+    <string name="main_orb_badge_setup">SETUP NEEDED</string>
+    <string name="main_orb_badge_starting">STARTING</string>
 </resources>
