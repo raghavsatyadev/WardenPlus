@@ -24,6 +24,9 @@
     <string name="targets_pin_group">Pin group shortcut</string>
     <string name="targets_add_group_widget">Add group widget</string>
     <string name="targets_pin_single">Pin single app</string>
+    <string name="targets_pin_group_short">Group shortcut</string>
+    <string name="targets_add_group_widget_short">Group widget</string>
+    <string name="targets_pin_single_short">Single app</string>
 
     <string name="targets_search_placeholder">Search apps</string>
     <string name="targets_search_clear_cd">Clear search</string>
