@@ -1,21 +1,29 @@
 package io.github.raghavsatyadev.wardenplus.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,27 +33,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
+
+private val HomeActionTileShape = RoundedCornerShape(16.dp)
 
 /** Which dialog is open. An enum, so it survives rotation and fold in rememberSaveable. */
 internal enum class HomeScreenDialog { None, Choose, Manual }
 
 /**
- * Home screen entry points under the watched apps: one shortcut or resizable widget for all of
- * them, or a shortcut for one. Buttons wrap, and stack full width at large text.
+ * Home screen entry points under the watched apps: a balanced 3-tile row for group shortcut,
+ * resizable group widget and single-app shortcut, stacking full width at large text.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeScreenLauncher(
     onPinGroup: () -> Unit,
@@ -54,7 +67,6 @@ internal fun HomeScreenLauncher(
     modifier: Modifier = Modifier,
 ) {
     val stacked = LocalDensity.current.fontScale >= 1.3f
-    val buttonModifier = if (stacked) SetupButtonModifier.fillMaxWidth() else SetupButtonModifier
     Column(modifier.fillMaxWidth()) {
         Text(
             stringResource(R.string.targets_home_title),
@@ -67,15 +79,84 @@ internal fun HomeScreenLauncher(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            maxItemsInEachRow = if (stacked) 1 else Int.MAX_VALUE,
+        Spacer(Modifier.height(10.dp))
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TonalButton(stringResource(R.string.targets_pin_group), SetupButtonModifier.fillMaxWidth(), onPinGroup)
+                TonalButton(
+                    stringResource(R.string.targets_add_group_widget),
+                    SetupButtonModifier.fillMaxWidth(),
+                    onAddWidget,
+                )
+                TonalButton(stringResource(R.string.targets_pin_single), SetupButtonModifier.fillMaxWidth(), onPinSingle)
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HomeActionTile(
+                    icon = OnboardingIcons.Shield,
+                    label = stringResource(R.string.targets_pin_group_short),
+                    description = stringResource(R.string.targets_pin_group),
+                    onClick = onPinGroup,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+                HomeActionTile(
+                    icon = Icons.Filled.Home,
+                    label = stringResource(R.string.targets_add_group_widget_short),
+                    description = stringResource(R.string.targets_add_group_widget),
+                    onClick = onAddWidget,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+                HomeActionTile(
+                    icon = Icons.Filled.Add,
+                    label = stringResource(R.string.targets_pin_single_short),
+                    description = stringResource(R.string.targets_pin_single),
+                    onClick = onPinSingle,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeActionTile(
+    icon: ImageVector,
+    label: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val source = remember { MutableInteractionSource() }
+    Surface(
+        onClick = onClick,
+        interactionSource = source,
+        shape = HomeActionTileShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier
+            .pressScale(source)
+            .heightIn(min = 68.dp)
+            .semantics { contentDescription = description },
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            TonalButton(stringResource(R.string.targets_pin_group), buttonModifier, onPinGroup)
-            TonalButton(stringResource(R.string.targets_add_group_widget), buttonModifier, onAddWidget)
-            TonalButton(stringResource(R.string.targets_pin_single), buttonModifier, onPinSingle)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

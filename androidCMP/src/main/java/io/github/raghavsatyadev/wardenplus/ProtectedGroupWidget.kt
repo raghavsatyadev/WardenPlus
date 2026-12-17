@@ -7,12 +7,14 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.LayoutRes
 import io.github.raghavsatyadev.wardenplus.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,9 +24,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The Protected apps widget: every watched app in a scrolling, resizable grid. Each tile opens its
- * app through [ProtectedLaunchActivity]. Stores nothing: the apps come from the config, and
- * [updateAll] redraws when they or the theme change.
+ * The Protected apps widget: every watched app in a scrolling, resizable grid. Columns (1-5) and
+ * tile size (compact / regular / large) adapt to the widget's available width, height and app
+ * count. Stores nothing: the apps come from the config, and [updateAll] redraws when they or the
+ * theme change.
  */
 class ProtectedGroupWidgetProvider : AppWidgetProvider() {
 
@@ -85,24 +88,40 @@ class ProtectedGroupWidgetProvider : AppWidgetProvider() {
             if (ids.isEmpty()) return
             lock.withLock {
                 val count = loadWatchedApps(context).size
-                for (id in ids) runCatching { manager.updateAppWidget(id, sized(context, id, count)) }
+                for (id in ids) runCatching { manager.updateAppWidget(id, sized(context, manager, id, count)) }
                 @Suppress("DEPRECATION")
                 manager.notifyAppWidgetViewDataChanged(ids, R.id.group_grid)
             }
         }
 
-        /** On Android 12+ a short widget drops its header, leaving a scrolling bar of apps. */
-        private fun sized(context: Context, id: Int, count: Int): RemoteViews {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return views(context, id, count, header = true)
-            return RemoteViews(
-                mapOf(
-                    SizeF(MIN_WIDTH_DP, MIN_HEIGHT_DP) to views(context, id, count, header = false),
-                    SizeF(MIN_WIDTH_DP, HEADER_HEIGHT_DP) to views(context, id, count, header = true),
-                ),
-            )
+        private fun sized(context: Context, manager: AppWidgetManager, id: Int, count: Int): RemoteViews {
+            val options = manager.getAppWidgetOptions(id)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val reportedSizes = reportedSizes(options)
+                if (reportedSizes.isNotEmpty()) {
+                    val map = reportedSizes.associateWith { size ->
+                        val layout = GroupWidgetLayout.forSize(size.width.toInt(), size.height.toInt(), count)
+                        views(context, id, count, layout)
+                    }
+                    return RemoteViews(map)
+                }
+            }
+            val layout = GroupWidgetLayout.forWidget(context, manager, id, count)
+            return views(context, id, count, layout)
         }
 
-        private fun views(context: Context, id: Int, count: Int, header: Boolean): RemoteViews {
+        private fun reportedSizes(options: Bundle): List<SizeF> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyList()
+            val list = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            }
+            return list.orEmpty().filter { it.width > 0f && it.height > 0f }
+        }
+
+        private fun views(context: Context, id: Int, count: Int, layout: GroupWidgetLayout): RemoteViews {
             val colors = GroupWidgetColors.current(context)
             val open = PendingIntent.getActivity(
                 context,
@@ -120,9 +139,9 @@ class ProtectedGroupWidgetProvider : AppWidgetProvider() {
             val adapter = Intent(context, ProtectedGroupWidgetService::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             adapter.data = Uri.parse(adapter.toUri(Intent.URI_INTENT_SCHEME))
-            return RemoteViews(context.packageName, R.layout.widget_group).apply {
+            return RemoteViews(context.packageName, layout.gridLayoutRes).apply {
                 setInt(android.R.id.background, "setBackgroundResource", colors.background)
-                setViewVisibility(R.id.group_header, if (header) View.VISIBLE else View.GONE)
+                setViewVisibility(R.id.group_header, if (layout.showHeader) View.VISIBLE else View.GONE)
                 setTextColor(R.id.group_title, colors.text)
                 setTextColor(R.id.group_count, colors.textSecondary)
                 setTextViewText(
@@ -142,11 +161,93 @@ class ProtectedGroupWidgetProvider : AppWidgetProvider() {
                 setPendingIntentTemplate(R.id.group_grid, ProtectedLaunchActivity.groupTemplate(context))
             }
         }
+    }
+}
 
-        /** The provider's minResizeWidth and minResizeHeight, and the height that fits the header. */
-        private const val MIN_WIDTH_DP = 110f
-        private const val MIN_HEIGHT_DP = 56f
-        private const val HEADER_HEIGHT_DP = 150f
+/** Item size tier for the group widget's grid cells. */
+internal enum class WidgetItemTier(
+    @LayoutRes val layoutRes: Int,
+    val iconBitmapDp: Int,
+) {
+    COMPACT(R.layout.widget_group_item_compact, 44),
+    REGULAR(R.layout.widget_group_item, 56),
+    LARGE(R.layout.widget_group_item_large, 68),
+}
+
+/**
+ * Responsive grid geometry computed from the widget's available space and app count.
+ * Expands to 3xX / 4xX / 5xX as width grows, avoids empty columns when few apps are watched,
+ * and scales tile icons and text up when each cell has generous room.
+ */
+internal data class GroupWidgetLayout(
+    val columns: Int,
+    val showHeader: Boolean,
+    val tier: WidgetItemTier,
+) {
+    @get:LayoutRes
+    val gridLayoutRes: Int
+        get() = when (columns) {
+            1 -> R.layout.widget_group_cols_1
+            2 -> R.layout.widget_group_cols_2
+            4 -> R.layout.widget_group_cols_4
+            5 -> R.layout.widget_group_cols_5
+            else -> R.layout.widget_group
+        }
+
+    companion object {
+        private const val DEFAULT_WIDTH_DP = 250
+        private const val DEFAULT_HEIGHT_DP = 180
+        private const val HEADER_HEIGHT_DP = 140
+
+        fun forWidget(
+            context: Context,
+            manager: AppWidgetManager?,
+            appWidgetId: Int,
+            appCount: Int,
+        ): GroupWidgetLayout {
+            val options = if (manager != null && appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                manager.getAppWidgetOptions(appWidgetId)
+            } else {
+                Bundle.EMPTY
+            }
+            val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val rawWidth = options.getInt(
+                if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
+                0,
+            )
+            val rawHeight = options.getInt(
+                if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,
+                0,
+            )
+            val widthDp = if (rawWidth > 0) rawWidth else DEFAULT_WIDTH_DP
+            val heightDp = if (rawHeight > 0) rawHeight else DEFAULT_HEIGHT_DP
+            return forSize(widthDp, heightDp, appCount)
+        }
+
+        fun forSize(widthDp: Int, heightDp: Int, appCount: Int): GroupWidgetLayout {
+            val showHeader = heightDp >= HEADER_HEIGHT_DP
+            val gridWidthDp = (widthDp - 8).coerceAtLeast(80)
+            val gridHeightDp = (heightDp - if (showHeader) 60 else 8).coerceAtLeast(48)
+
+            val maxColumns = when {
+                gridWidthDp < 130 -> 1
+                gridWidthDp < 190 -> 2
+                gridWidthDp < 295 -> 3
+                gridWidthDp < 420 -> 4
+                else -> 5
+            }
+            val columns = if (appCount > 0) maxColumns.coerceAtMost(appCount) else maxColumns
+            val rows = if (appCount > 0) (appCount + columns - 1) / columns else 1
+            val cellWidthDp = gridWidthDp / columns
+            val cellHeightDp = gridHeightDp / rows
+
+            val tier = when {
+                cellHeightDp < 78 || cellWidthDp < 68 -> WidgetItemTier.COMPACT
+                cellWidthDp >= 92 && cellHeightDp >= 100 -> WidgetItemTier.LARGE
+                else -> WidgetItemTier.REGULAR
+            }
+            return GroupWidgetLayout(columns = columns, showHeader = showHeader, tier = tier)
+        }
     }
 }
 

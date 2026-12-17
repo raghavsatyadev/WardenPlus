@@ -6,16 +6,20 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,7 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -43,6 +49,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -241,8 +248,9 @@ private fun openProtected(context: Context, packageName: String) {
 }
 
 /**
- * A watched app. Tapping it opens a small menu anchored to it: Open protected, Pin single app
- * shortcut and Remove, so removing takes a deliberate second tap (and still offers Undo).
+ * A watched app. Tapping it opens the app in protected mode (or opens options if not installed);
+ * long-pressing or tapping the corner menu button opens options: Open protected, Pin single app
+ * shortcut and Remove (which still offers Undo).
  */
 @Composable
 private fun TargetAppTile(
@@ -264,17 +272,42 @@ private fun TargetAppTile(
     val shortcutCd = label?.let { stringResource(R.string.shortcut_add_for_cd, it) }
     val optionsLabel = stringResource(R.string.targets_chip_options)
     var menuOpen by remember { mutableStateOf(false) }
+    val primaryAction: () -> Unit = onOpen ?: { menuOpen = true }
     Box(modifier, propagateMinConstraints = true) {
         AppTile(
             packageName = packageName,
             label = shownLabel,
             icons = vm.icons,
-            onClick = { menuOpen = true },
+            onClick = primaryAction,
+            onLongClick = { menuOpen = true },
+            cornerAction = {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(2.dp)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable { menuOpen = true }
+                        .clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            },
             // One node for a screen reader, with every action reachable without opening the menu.
             modifier = Modifier.clearAndSetSemantics {
                 contentDescription = shownLabel
                 role = Role.Button
-                onClick(label = optionsLabel) {
+                onClick(label = openCd ?: optionsLabel) {
+                    primaryAction()
+                    true
+                }
+                onLongClick(label = optionsLabel) {
                     menuOpen = true
                     true
                 }
