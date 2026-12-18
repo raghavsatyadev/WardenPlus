@@ -1,5 +1,8 @@
 package io.github.raghavsatyadev.wardenplus.desktop
 
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -34,10 +37,12 @@ fun main() {
   val themeStore = ThemeModeStore()
   val onboardingStore = OnboardingStore()
   val updates = NoOpAppUpdates(version)
+  val icon = appIcon()
   application {
     Window(
       onCloseRequest = ::exitApplication,
       title = "WardenPlus",
+      icon = icon,
       state = rememberWindowState(width = 720.dp, height = 640.dp),
     ) {
       WardenPlusApp(
@@ -57,6 +62,11 @@ fun main() {
     }
   }
 }
+
+private fun appIcon(): Painter? =
+  Thread.currentThread().contextClassLoader.getResourceAsStream("app_icon.png")?.use {
+    BitmapPainter(loadImageBitmap(it))
+  }
 
 private fun copyToClipboard(text: String) {
   runCatching {

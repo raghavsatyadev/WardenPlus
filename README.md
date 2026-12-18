@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/brand/wardenplus-icon.svg" alt="WardenPlus app icon" width="112" />
+<img src="docs/brand/logo-512.png" alt="WardenPlus app icon" width="112" />
 
 # WardenPlus
 
