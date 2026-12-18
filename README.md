@@ -29,7 +29,7 @@ Switches off Developer options, USB debugging and accessibility services while a
 ## Install
 
 1. Download `WardenPlus-<version>.apk` from the [latest release](https://github.com/raghavsatyadev/WardenPlus/releases/latest) and open it on your phone.
-2. Do the one-time grant below. The app's Setup card walks you through the rest.
+2. Open it. The setup guide lets you choose the apps to watch, then goes through each permission and the one-time grant below.
 
 Updates: the GitHub build checks GitHub Releases and offers new versions in the app. Installing over the old version keeps the grant and your settings.
 
@@ -46,7 +46,7 @@ Android lets an app change these settings only after a one-time permission grant
 adb shell pm grant io.github.raghavsatyadev.wardenplus android.permission.WRITE_SECURE_SETTINGS
 ```
 
-From source, `./gradlew :composeApp:run` opens a small desktop helper that shows this command with a copy button.
+From source, `./gradlew :composeApp:run` opens a small desktop helper that finds the connected phone and runs the grant for you, or lets you copy the command.
 
 No computer? On Android 11+ the app can do the same grant through [Shizuku](https://shizuku.rikka.app/): install Shizuku, start it with Wireless debugging, then tap **Grant with Shizuku** in WardenPlus. You can uninstall Shizuku afterward.
 

@@ -12,13 +12,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** WardenPlus colours: the shield blue from the icon, a calm slate and the "protected" green. */
+/** WardenPlus colours: the owl's steel blue from the icon, a calm slate and the "protected" green. */
 val WardenPlusPalette =
   BrandPalette(
-    primaryLight = Color(0xFF1A51DC),
-    primaryDark = Color(0xFFB4C4FF),
-    secondaryLight = Color(0xFF4A5A8C),
-    secondaryDark = Color(0xFFBFC8F0),
+    primaryLight = Color(0xFF005F9D),
+    primaryDark = Color(0xFF91CDFF),
+    secondaryLight = Color(0xFF446274),
+    secondaryDark = Color(0xFFAACBDE),
     tertiaryLight = Color(0xFF2E7D5B),
     tertiaryDark = Color(0xFF93D5AE),
   )

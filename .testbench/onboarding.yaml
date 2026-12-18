@@ -1,5 +1,5 @@
 # Adaptive setup guide. Every flow clears app data (emulators only).
-# Never taps the grant actions (Allow, Get Shizuku, Authorize, Exempt): they leave the app.
+# Never taps the grant actions (they leave the app): permission pages use "Not now".
 - id: wardenplus_onboarding_01_paths
   project_id: wardenplus
   name: "Onboarding - both grant methods shown, Back, finish"
@@ -18,24 +18,32 @@
     - {action: wait_for_ui_text, value: "Keep strict apps working"}
     - {action: tap_text, target: "Continue"}
     - {action: wait, value: "1.5"}
-    - {action: assert_ui_text, value: "Grant permissions"}
+    - {action: assert_ui_text, value: "Choose the apps to watch"}
     - {action: tap_text, target: "Back"}
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Keep strict apps working"}
     - {action: tap_text, target: "Continue"}
     - {action: wait, value: "1.5"}
-    - {action: scroll_to_text, target: "Secure settings via Shizuku"}
-    - {action: scroll_to_text, target: "One-time ADB grant"}
-    - {action: scroll_to_text, target: "Notifications (optional)"}
+    - {action: scroll_to_text, target: "No apps chosen yet"}
     - {action: tap_text, target: "Continue"}
     - {action: wait, value: "1.5"}
-    - {action: assert_ui_text, value: "Automatic hardening, zero spoofing"}
-    - {action: scroll_to_text, target: "No apps selected yet"}
+    - {action: assert_ui_text, value: "Allow usage access"}
+    - {action: tap_text, target: "Not now"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Let WardenPlus switch settings"}
+    - {action: scroll_to_text, target: "On this phone, with Shizuku"}
+    - {action: scroll_to_text, target: "From a computer, with adb"}
     - {action: tap_text, target: "Continue"}
     - {action: wait, value: "1.5"}
-    - {action: assert_ui_text, value: "WardenPlus is set up"}
-    - {action: scroll_to_text, target: "Finish in Setup"}
-    - {action: scroll_to_text, target: "Pick on Home"}
+    - {action: assert_ui_text, value: "Keep WardenPlus running"}
+    - {action: tap_text, target: "Not now"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Allow notifications"}
+    - {action: tap_text, target: "Not now"}
+    - {action: wait, value: "1.5"}
+    - {action: assert_ui_text, value: "Almost there"}
+    - {action: scroll_to_text, target: "None yet"}
+    - {action: scroll_to_text, target: "Not done yet"}
     - {action: tap_text, target: "Open WardenPlus"}
     - {action: wait, value: "1.5"}
     - {action: wait_for_ui_text, value: "Finish setup"}
@@ -44,9 +52,10 @@
     - {action: assert_ui_not_text, value: "Keep strict apps working"}
   visual_expectations:
     - "The first screen lists the features as information, with nothing to pick"
-    - "The setup step shows both the Shizuku and the ADB grant"
-    - "Back returns from the setup step to the first screen"
-    - "The final screen says WardenPlus is set up and opens a home screen with a Finish setup card"
+    - "Each permission has its own page with a Not now button"
+    - "The one-time grant page shows both the Shizuku and the adb way"
+    - "Back returns from the apps page to the first screen"
+    - "The final screen says Almost there, lists what is missing and opens a home screen with a Finish setup card"
   forbidden_visuals:
     - "Blank white or black screen"
     - "App crash dialog ('keeps stopping' / ANR)"
@@ -71,8 +80,7 @@
     - {action: wait_for_ui_text, value: "Keep strict apps working"}
     - {action: tap_text, target: "Continue"}
     - {action: wait, value: "1.5"}
-    - {action: assert_ui_text, value: "Grant permissions"}
-    - {action: scroll_to_text, target: "Notifications (optional)"}
+    - {action: assert_ui_text, value: "Choose the apps to watch"}
     - {action: tap_text, target: "Skip"}
     - {action: wait, value: "1.5"}
     - {action: wait_for_ui_text, value: "Finish setup"}

@@ -1,283 +1,269 @@
 package io.github.raghavsatyadev.wardenplus.ui
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import io.github.raghavsatyadev.appkit.onboarding.ChecklistSparkGraphic
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingFeature
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingMedia
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupItem
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingVideoSource
-import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.ShizukuStatus
-import io.github.raghavsatyadev.wardenplus.shell.WardenLifecycleGraphic
-import io.github.raghavsatyadev.wardenplus.shell.WardenShieldRadarGraphic
 
-/** Pre-resolved localized strings for the WardenPlus onboarding graph. */
-internal data class WardenOnboardingCopy(
-    val featuresEyebrow: String,
-    val featuresTitle: String,
-    val featuresSubtitle: String,
-    val features: List<String>,
-    val setupEyebrow: String,
-    val setupTitle: String,
-    val setupSubtitle: String,
-    val usageTitle: String,
-    val usageSubtitle: String,
-    val usageAction: String,
-    val itemShizukuTitle: String,
-    val itemShizukuSubtitle: String,
-    val itemShizukuAction: String,
-    val shizukuErrorText: String?,
-    val itemAdbTitle: String,
-    val itemAdbSubtitle: String,
-    val itemAdbAction: String,
-    val batteryTitle: String,
-    val batterySubtitle: String,
-    val batteryAction: String,
-    val notifTitle: String,
-    val notifSubtitle: String,
-    val notifAction: String,
-    val walkthroughEyebrow: String,
-    val walkthroughTitle: String,
-    val walkthroughSubtitle: String,
-    val videoTitle: String,
-    val videoSubtitle: String,
-    val videoDuration: String,
-    val bullets: List<String>,
-    val readyEyebrow: String,
-    val readyTitle: String,
-    val readySubtitle: String,
-    val readyCta: String,
-    val summaryMethodLabel: String,
-    val summaryMethodValue: String,
-    val summaryPermLabel: String,
-    val summaryPermValue: String,
-    val summaryAppsLabel: String,
-    val summaryAppsValue: String,
+/** Everything the setup guide shows live. Granted states are re-read whenever the app resumes. */
+internal data class WardenOnboardingState(
+    val setup: SetupState = SetupState(),
+    val shizukuGrant: ShizukuGrantState = ShizukuGrantState(),
+    val watchedAppCount: Int = 0,
+    val adbCommand: String = "",
+    val adbCopied: Boolean = false,
+    /** Usage access is a "restricted setting" on Android 15+, and the user came back without it. */
+    val showRestrictedHelp: Boolean = false,
+    val notificationsRefused: Boolean = false,
 )
 
-@Composable
-internal fun rememberWardenOnboardingCopy(
-    setup: SetupState,
-    shizukuGrant: ShizukuGrantState,
-    watchedAppCount: Int,
-    adbCopied: Boolean,
-): WardenOnboardingCopy = WardenOnboardingCopy(
-    featuresEyebrow = stringResource(R.string.onboarding_features_eyebrow),
-    featuresTitle = stringResource(R.string.onboarding_features_title),
-    featuresSubtitle = stringResource(R.string.onboarding_features_subtitle),
+internal data class WardenOnboardingActions(
+    val openUsageAccess: () -> Unit = {},
+    val openAppSettings: () -> Unit = {},
+    val grantWithShizuku: () -> Unit = {},
+    val copyAdbCommand: () -> Unit = {},
+    val requestBattery: () -> Unit = {},
+    val requestNotifications: () -> Unit = {},
+    val openNotificationSettings: () -> Unit = {},
+    val chooseApps: () -> Unit = {},
+)
+
+/** The guide: what it does, apps, each permission, the one-time grant. Every step can be skipped. */
+internal fun wardenOnboardingSteps(
+    res: Resources,
+    state: WardenOnboardingState,
+    actions: WardenOnboardingActions,
+    appPicker: @Composable () -> Unit,
+): List<OnboardingStep> = listOf(
+    featuresStep(res),
+    OnboardingStep.CustomStep(
+        id = "apps",
+        eyebrow = res.getString(R.string.onboarding_apps_eyebrow),
+        title = res.getString(R.string.onboarding_apps_title),
+        subtitle = res.getString(R.string.onboarding_apps_subtitle),
+    ) { appPicker() },
+    usageStep(res, state, actions),
+    grantStep(res, state, actions),
+    batteryStep(res, state, actions),
+    notificationStep(res, state, actions),
+    readyStep(res, state),
+)
+
+private fun featuresStep(res: Resources) = OnboardingStep.WalkthroughStep(
+    id = "features",
+    eyebrow = res.getString(R.string.onboarding_features_eyebrow),
+    title = res.getString(R.string.onboarding_features_title),
+    subtitle = res.getString(R.string.onboarding_features_subtitle),
     features = listOf(
-        stringResource(R.string.onboarding_feature_lock),
-        stringResource(R.string.onboarding_feature_hide),
-        stringResource(R.string.onboarding_feature_control),
+        OnboardingFeature(
+            res.getString(R.string.onboarding_feature_switch_title),
+            res.getString(R.string.onboarding_feature_switch_desc),
+            OnboardingIcons.Shield,
+        ),
+        OnboardingFeature(
+            res.getString(R.string.onboarding_feature_real_title),
+            res.getString(R.string.onboarding_feature_real_desc),
+            OnboardingIcons.Check,
+        ),
+        OnboardingFeature(
+            res.getString(R.string.onboarding_feature_hide_title),
+            res.getString(R.string.onboarding_feature_hide_desc),
+            OnboardingIcons.Sparkle,
+        ),
+        OnboardingFeature(
+            res.getString(R.string.onboarding_feature_control_title),
+            res.getString(R.string.onboarding_feature_control_desc),
+            OnboardingIcons.Play,
+        ),
     ),
-    setupEyebrow = stringResource(R.string.onboarding_setup_eyebrow),
-    setupTitle = stringResource(R.string.onboarding_setup_title),
-    setupSubtitle = stringResource(R.string.onboarding_setup_subtitle),
-    usageTitle = stringResource(R.string.onboarding_item_usage_title),
-    usageSubtitle = stringResource(R.string.onboarding_item_usage_subtitle),
-    usageAction = stringResource(R.string.onboarding_item_usage_action),
-    itemShizukuTitle = stringResource(R.string.onboarding_item_shizuku_title),
-    itemShizukuSubtitle = when {
-        setup.writeSecureSettings -> stringResource(R.string.onboarding_item_shizuku_done_subtitle)
-        setup.shizuku == ShizukuStatus.NOT_INSTALLED -> stringResource(R.string.onboarding_item_shizuku_missing_subtitle)
-        setup.shizuku == ShizukuStatus.NOT_RUNNING -> stringResource(R.string.onboarding_item_shizuku_not_running_subtitle)
-        else -> stringResource(R.string.onboarding_item_shizuku_ready_subtitle)
-    },
-    itemShizukuAction = when (setup.shizuku) {
-        ShizukuStatus.NOT_INSTALLED -> stringResource(R.string.onboarding_item_shizuku_action_get)
-        ShizukuStatus.NOT_RUNNING -> stringResource(R.string.onboarding_item_shizuku_action_open)
-        ShizukuStatus.NEEDS_PERMISSION, ShizukuStatus.READY -> stringResource(R.string.onboarding_item_shizuku_action_authorize)
-    },
-    shizukuErrorText = shizukuGrant.error?.let { stringResource(it) },
-    itemAdbTitle = stringResource(R.string.onboarding_item_adb_title),
-    itemAdbSubtitle = if (setup.writeSecureSettings) {
-        stringResource(R.string.onboarding_item_adb_done_subtitle)
-    } else {
-        stringResource(R.string.onboarding_item_adb_pending_subtitle)
-    },
-    itemAdbAction = if (adbCopied) {
-        stringResource(R.string.onboarding_item_adb_action_copied)
-    } else {
-        stringResource(R.string.onboarding_item_adb_action_copy)
-    },
-    batteryTitle = stringResource(R.string.onboarding_item_battery_title),
-    batterySubtitle = stringResource(R.string.onboarding_item_battery_subtitle),
-    batteryAction = stringResource(R.string.onboarding_item_battery_action),
-    notifTitle = stringResource(R.string.onboarding_item_notifications_title),
-    notifSubtitle = stringResource(R.string.onboarding_item_notifications_subtitle),
-    notifAction = stringResource(R.string.onboarding_item_notifications_action),
-    walkthroughEyebrow = stringResource(R.string.onboarding_walkthrough_eyebrow),
-    walkthroughTitle = stringResource(R.string.onboarding_walkthrough_title),
-    walkthroughSubtitle = stringResource(R.string.onboarding_walkthrough_subtitle),
-    videoTitle = stringResource(R.string.onboarding_video_title),
-    videoSubtitle = stringResource(R.string.onboarding_video_subtitle),
-    videoDuration = stringResource(R.string.onboarding_video_duration),
-    bullets = listOf(
-        stringResource(R.string.onboarding_bullet_real),
-        stringResource(R.string.onboarding_bullet_safe),
-        stringResource(R.string.onboarding_bullet_fast),
-    ),
-    readyEyebrow = stringResource(R.string.onboarding_ready_eyebrow),
-    readyTitle = stringResource(R.string.onboarding_ready_title),
-    readySubtitle = stringResource(R.string.onboarding_ready_subtitle),
-    readyCta = stringResource(R.string.onboarding_ready_cta),
-    summaryMethodLabel = stringResource(R.string.onboarding_summary_method),
-    summaryMethodValue = if (setup.writeSecureSettings) {
-        stringResource(R.string.onboarding_summary_method_done)
-    } else {
-        stringResource(R.string.onboarding_summary_method_pending)
-    },
-    summaryPermLabel = stringResource(R.string.onboarding_summary_permissions),
-    summaryPermValue = if (setup.requiredComplete) {
-        stringResource(R.string.onboarding_summary_permissions_done)
-    } else {
-        stringResource(R.string.onboarding_summary_permissions_pending)
-    },
-    summaryAppsLabel = stringResource(R.string.onboarding_summary_apps),
-    summaryAppsValue = if (watchedAppCount > 0) {
-        pluralStringResource(R.plurals.onboarding_summary_apps_count, watchedAppCount, watchedAppCount)
-    } else {
-        stringResource(R.string.onboarding_summary_apps_none)
-    },
 )
 
-/** Resolves the onboarding steps. Everyone sees the same ones; every setup item is optional. */
-internal fun resolveWardenOnboardingSteps(
-    copy: WardenOnboardingCopy,
-    setup: SetupState,
-    shizukuGrant: ShizukuGrantState,
-    adbCommand: String,
-    onOpenUsageAccess: () -> Unit,
-    onShizukuAction: () -> Unit,
-    onCopyAdbCommand: () -> Unit,
-    onRequestBattery: () -> Unit,
-    onRequestNotifications: () -> Unit,
-    interactivePicker: @Composable (Modifier) -> Unit,
-): List<OnboardingStep> {
-    val shizukuStatus = when {
-        setup.writeSecureSettings -> OnboardingSetupStatus.Completed
-        shizukuGrant.busy -> OnboardingSetupStatus.InProgress
-        copy.shizukuErrorText != null -> OnboardingSetupStatus.NeedsAttention(copy.shizukuErrorText)
-        else -> OnboardingSetupStatus.Pending
-    }
-
-    val setupItems = buildList {
-        add(
-            OnboardingSetupItem(
-                id = "usage_access",
-                title = copy.usageTitle,
-                subtitle = copy.usageSubtitle,
-                actionLabel = copy.usageAction,
-                status = if (setup.usageAccess) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-                required = false,
-                icon = OnboardingIcons.Shield,
-                onAction = onOpenUsageAccess,
+private fun usageStep(res: Resources, state: WardenOnboardingState, actions: WardenOnboardingActions) =
+    OnboardingStep.PermissionStep(
+        id = "usage_access",
+        eyebrow = res.getString(R.string.onboarding_permission_eyebrow),
+        title = res.getString(R.string.onboarding_usage_title),
+        subtitle = res.getString(R.string.onboarding_usage_subtitle),
+        granted = state.setup.usageAccess,
+        actionLabel = res.getString(R.string.setup_usage_action),
+        onRequest = actions.openUsageAccess,
+        reasons = listOf(
+            OnboardingFeature(
+                res.getString(R.string.onboarding_usage_reason_title),
+                res.getString(R.string.setup_usage_why),
+                OnboardingIcons.Shield,
             ),
-        )
-        add(
+        ),
+        grantedLabel = res.getString(R.string.onboarding_allowed),
+        notNowLabel = res.getString(R.string.onboarding_not_now),
+        deniedMessage =
+            if (state.showRestrictedHelp) res.getString(R.string.setup_usage_restricted) else null,
+        settingsLabel = res.getString(R.string.setup_usage_open_app_settings),
+        onOpenSettings = actions.openAppSettings,
+    )
+
+private fun grantStep(
+    res: Resources,
+    state: WardenOnboardingState,
+    actions: WardenOnboardingActions,
+): OnboardingStep.SetupStep {
+    val granted = state.setup.writeSecureSettings
+    val done = res.getString(R.string.onboarding_grant_done)
+    val error = state.shizukuGrant.error
+    return OnboardingStep.SetupStep(
+        id = "grant",
+        eyebrow = res.getString(R.string.onboarding_grant_eyebrow),
+        title = res.getString(R.string.onboarding_grant_title),
+        subtitle = res.getString(R.string.onboarding_grant_subtitle),
+        items = listOf(
             OnboardingSetupItem(
                 id = "shizuku_grant",
-                title = copy.itemShizukuTitle,
-                subtitle = copy.itemShizukuSubtitle,
-                actionLabel = copy.itemShizukuAction,
-                status = shizukuStatus,
-                required = false,
-                icon = OnboardingIcons.Sparkle,
-                onAction = onShizukuAction,
+                title = res.getString(R.string.onboarding_shizuku_title),
+                subtitle = if (granted) {
+                    done
+                } else {
+                    res.getString(
+                        when (state.setup.shizuku) {
+                            ShizukuStatus.NOT_INSTALLED -> R.string.onboarding_shizuku_missing
+                            ShizukuStatus.NOT_RUNNING -> R.string.onboarding_shizuku_not_running
+                            ShizukuStatus.NEEDS_PERMISSION, ShizukuStatus.READY -> R.string.onboarding_shizuku_ready
+                        },
+                    )
+                },
+                actionLabel = res.getString(
+                    when (state.setup.shizuku) {
+                        ShizukuStatus.NOT_INSTALLED -> R.string.setup_shizuku_get
+                        ShizukuStatus.NOT_RUNNING -> R.string.setup_shizuku_open
+                        ShizukuStatus.NEEDS_PERMISSION, ShizukuStatus.READY -> R.string.setup_shizuku_grant
+                    },
+                ),
+                status = when {
+                    granted -> OnboardingSetupStatus.Completed
+                    state.shizukuGrant.busy -> OnboardingSetupStatus.InProgress
+                    error != null -> OnboardingSetupStatus.NeedsAttention(res.getString(error))
+                    else -> OnboardingSetupStatus.Pending
+                },
+                onAction = actions.grantWithShizuku,
             ),
-        )
-        add(
             OnboardingSetupItem(
                 id = "adb_grant",
-                title = copy.itemAdbTitle,
-                subtitle = copy.itemAdbSubtitle,
-                actionLabel = copy.itemAdbAction,
-                status = if (setup.writeSecureSettings) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-                required = false,
-                helperHint = adbCommand,
-                icon = OnboardingIcons.Sparkle,
-                onAction = onCopyAdbCommand,
-            ),
-        )
-        add(
-            OnboardingSetupItem(
-                id = "battery",
-                title = copy.batteryTitle,
-                subtitle = copy.batterySubtitle,
-                actionLabel = copy.batteryAction,
-                status = if (setup.batteryUnrestricted) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-                required = false,
-                icon = OnboardingIcons.Check,
-                onAction = onRequestBattery,
-            ),
-        )
-        add(
-            OnboardingSetupItem(
-                id = "notifications",
-                title = copy.notifTitle,
-                subtitle = copy.notifSubtitle,
-                actionLabel = copy.notifAction,
-                status = if (setup.notificationsAllowed) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-                required = false,
-                icon = OnboardingIcons.Check,
-                onAction = onRequestNotifications,
-            ),
-        )
-    }
-
-    return listOf(
-        OnboardingStep.WalkthroughStep(
-            id = "features",
-            eyebrow = copy.featuresEyebrow,
-            title = copy.featuresTitle,
-            subtitle = copy.featuresSubtitle,
-            media = OnboardingMedia.Graphic { WardenShieldRadarGraphic(it) },
-            highlights = copy.features,
-        ),
-        OnboardingStep.SetupStep(
-            id = "setup",
-            eyebrow = copy.setupEyebrow,
-            title = copy.setupTitle,
-            subtitle = copy.setupSubtitle,
-            media = OnboardingMedia.Graphic { ShieldPulseGraphic(it) },
-            items = setupItems,
-        ),
-        OnboardingStep.WalkthroughStep(
-            id = "how_it_works",
-            eyebrow = copy.walkthroughEyebrow,
-            title = copy.walkthroughTitle,
-            subtitle = copy.walkthroughSubtitle,
-            media = OnboardingMedia.Video(
-                source = OnboardingVideoSource(
-                    uri = "",
-                    title = copy.videoTitle,
-                    subtitle = copy.videoSubtitle,
-                    durationLabel = copy.videoDuration,
+                title = res.getString(R.string.onboarding_adb_title),
+                subtitle = if (granted) done else res.getString(R.string.onboarding_adb_pending),
+                actionLabel = res.getString(
+                    if (state.adbCopied) R.string.setup_grant_copied else R.string.onboarding_adb_copy,
                 ),
-                fallbackGraphic = { WardenLifecycleGraphic(it) },
+                status = if (granted) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
+                helperHint = if (granted) null else state.adbCommand,
+                onAction = actions.copyAdbCommand,
             ),
-            highlights = copy.bullets,
-            interactiveDemo = interactivePicker,
         ),
-        OnboardingStep.ReadyStep(
-            id = "ready",
-            eyebrow = copy.readyEyebrow,
-            title = copy.readyTitle,
-            subtitle = copy.readySubtitle,
-            media = OnboardingMedia.Graphic { ChecklistSparkGraphic(it) },
-            summaryItems = listOf(
-                OnboardingSummaryHighlight(copy.summaryMethodLabel, copy.summaryMethodValue, OnboardingIcons.Shield),
-                OnboardingSummaryHighlight(copy.summaryPermLabel, copy.summaryPermValue, OnboardingIcons.Check),
-                OnboardingSummaryHighlight(copy.summaryAppsLabel, copy.summaryAppsValue, OnboardingIcons.Sparkle),
+    )
+}
+
+private fun batteryStep(
+    res: Resources,
+    state: WardenOnboardingState,
+    actions: WardenOnboardingActions,
+): OnboardingStep.PermissionStep {
+    // "Restricted" overrides the exemption prompt; only the app's own battery page can change it.
+    val restricted = state.setup.backgroundRestricted
+    return OnboardingStep.PermissionStep(
+        id = "battery",
+        eyebrow = res.getString(R.string.onboarding_permission_eyebrow),
+        title = res.getString(R.string.setup_battery_title),
+        subtitle = res.getString(R.string.onboarding_battery_subtitle),
+        granted = state.setup.batteryUnrestricted,
+        actionLabel = res.getString(
+            if (restricted) R.string.setup_battery_open_app_settings else R.string.setup_battery_action,
+        ),
+        onRequest = if (restricted) actions.openAppSettings else actions.requestBattery,
+        reasons = buildList {
+            add(
+                OnboardingFeature(
+                    res.getString(R.string.onboarding_battery_reason_title),
+                    res.getString(R.string.setup_battery_why),
+                    OnboardingIcons.Shield,
+                ),
+            )
+            PhoneMaker.current.batteryHint?.let {
+                add(
+                    OnboardingFeature(
+                        res.getString(R.string.onboarding_battery_maker_title),
+                        res.getString(it),
+                        OnboardingIcons.Warning,
+                    ),
+                )
+            }
+        },
+        grantedLabel = res.getString(R.string.onboarding_allowed),
+        notNowLabel = res.getString(R.string.onboarding_not_now),
+        deniedMessage = if (restricted) res.getString(R.string.setup_battery_restricted) else null,
+    )
+}
+
+private fun notificationStep(res: Resources, state: WardenOnboardingState, actions: WardenOnboardingActions) =
+    OnboardingStep.PermissionStep(
+        id = "notifications",
+        eyebrow = res.getString(R.string.onboarding_permission_eyebrow),
+        title = res.getString(R.string.onboarding_notifications_title),
+        subtitle = res.getString(R.string.onboarding_notifications_subtitle),
+        granted = state.setup.notificationsAllowed,
+        actionLabel = res.getString(R.string.setup_notifications_allow),
+        onRequest = actions.requestNotifications,
+        reasons = listOf(
+            OnboardingFeature(
+                res.getString(R.string.onboarding_notifications_reason_title),
+                res.getString(R.string.setup_notifications_why),
+                OnboardingIcons.Warning,
             ),
-            primaryActionLabel = copy.readyCta,
         ),
+        grantedLabel = res.getString(R.string.onboarding_allowed),
+        notNowLabel = res.getString(R.string.onboarding_not_now),
+        deniedMessage =
+            if (state.notificationsRefused) res.getString(R.string.onboarding_notifications_denied) else null,
+        settingsLabel = res.getString(R.string.setup_notifications_open_settings),
+        onOpenSettings = actions.openNotificationSettings,
+    )
+
+private fun readyStep(res: Resources, state: WardenOnboardingState): OnboardingStep.ReadyStep {
+    val setup = state.setup
+    val missing = res.getString(R.string.onboarding_summary_missing)
+    val off = res.getString(R.string.onboarding_summary_off)
+    fun row(label: Int, done: Boolean, otherwise: String) = OnboardingSummaryHighlight(
+        label = res.getString(label),
+        value = if (done) res.getString(R.string.onboarding_summary_done) else otherwise,
+        icon = if (done) OnboardingIcons.Check else OnboardingIcons.Warning,
+    )
+    val ready = setup.requiredComplete
+    val apps = state.watchedAppCount
+    return OnboardingStep.ReadyStep(
+        id = "ready",
+        eyebrow = res.getString(R.string.onboarding_ready_eyebrow),
+        title = res.getString(if (ready) R.string.onboarding_ready_title else R.string.onboarding_unfinished_title),
+        subtitle = res.getString(
+            if (ready) R.string.onboarding_ready_subtitle else R.string.onboarding_unfinished_subtitle,
+        ),
+        summaryItems = listOf(
+            OnboardingSummaryHighlight(
+                label = res.getString(R.string.onboarding_summary_apps),
+                value = if (apps > 0) {
+                    res.getQuantityString(R.plurals.onboarding_picker_selected, apps, apps)
+                } else {
+                    res.getString(R.string.onboarding_summary_apps_none)
+                },
+                icon = if (apps > 0) OnboardingIcons.Check else OnboardingIcons.Warning,
+            ),
+            row(R.string.onboarding_summary_usage, setup.usageAccess, missing),
+            row(R.string.onboarding_summary_grant, setup.writeSecureSettings, missing),
+            row(R.string.onboarding_summary_battery, setup.batteryUnrestricted, off),
+            row(R.string.onboarding_summary_notifications, setup.notificationsAllowed, off),
+        ),
+        primaryActionLabel = res.getString(R.string.onboarding_ready_cta),
     )
 }

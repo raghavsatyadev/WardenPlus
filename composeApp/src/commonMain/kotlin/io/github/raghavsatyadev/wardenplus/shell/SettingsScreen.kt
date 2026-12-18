@@ -94,7 +94,7 @@ fun SettingsScreen(
           .padding(horizontal = 16.dp, vertical = 8.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      val group = Modifier.fillMaxWidth().widthIn(max = 640.dp)
+      val group = Modifier.widthIn(max = 640.dp).fillMaxWidth()
       SettingsGroup(stringResource(Res.string.shell_appearance), group) {
         ExpressiveThemeSwitchRow(
           mode = mode,

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Deep navy from the icon gradient; used full-bleed on the splash in light and dark mode. -->
-    <color name="splash_background">#131D5E</color>
+    <color name="splash_background">#002E4E</color>
     <!-- Brand accent, used to tint the notification. -->
-    <color name="warden_accent">#2F4DD8</color>
+    <color name="warden_accent">#005F9D</color>
 
     <!-- Protected apps widget; chosen by the in-app Dark/Light switch, not values-night. -->
     <color name="widget_group_text_dark">#E3E2E9</color>

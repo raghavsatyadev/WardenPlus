@@ -46,7 +46,6 @@ fun main() {
         onboardingStore = onboardingStore,
         onboarding = { onComplete, onSkip ->
           DesktopOnboardingScreen(
-            initialGoalId = onboardingStore.primaryGoalId.value,
             onCopy = ::copyToClipboard,
             onComplete = onComplete,
             onSkip = onSkip,
@@ -60,5 +59,7 @@ fun main() {
 }
 
 private fun copyToClipboard(text: String) {
-  runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
+  runCatching {
+    Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+  }
 }

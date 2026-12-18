@@ -1,79 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Feature list -->
+    <!-- What it does -->
     <string name="onboarding_features_eyebrow">Welcome</string>
     <string name="onboarding_features_title">Keep strict apps working</string>
-    <string name="onboarding_features_subtitle">Everything below is included. Next, a short setup.</string>
-    <string name="onboarding_feature_lock">Turns off Developer options, ADB and Accessibility while a watched app is open, then turns them back on.</string>
-    <string name="onboarding_feature_hide">Can hide apps you choose while a watched app is open (needs Shizuku).</string>
-    <string name="onboarding_feature_control">Start and stop it from the home screen, a Quick Settings tile or a widget.</string>
+    <string name="onboarding_features_subtitle">Some banking and work apps refuse to open while Developer options, USB debugging or an accessibility service is on.</string>
+    <string name="onboarding_feature_switch_title">Switches settings off and back on</string>
+    <string name="onboarding_feature_switch_desc">Turns them off when an app you choose opens, and restores them when you leave it.</string>
+    <string name="onboarding_feature_real_title">Changes the real settings</string>
+    <string name="onboarding_feature_real_desc">Nothing is hidden or faked. Your earlier settings are saved first and put back, even after a crash.</string>
+    <string name="onboarding_feature_hide_title">Can hide other apps</string>
+    <string name="onboarding_feature_hide_desc">Optional, and needs Shizuku. Hidden apps come back when you leave.</string>
+    <string name="onboarding_feature_control_title">Start and stop from anywhere</string>
+    <string name="onboarding_feature_control_desc">Use the home screen, a Quick Settings tile or a widget.</string>
 
-    <!-- Setup step -->
-    <string name="onboarding_setup_eyebrow">Setup</string>
-    <string name="onboarding_setup_title">Grant permissions</string>
-    <string name="onboarding_setup_subtitle">Secure settings can be granted on this phone with Shizuku or from a computer with ADB. Either one is enough.</string>
-
-    <string name="onboarding_item_usage_title">Usage access</string>
-    <string name="onboarding_item_usage_subtitle">Lets WardenPlus see when a watched app opens and closes.</string>
-    <string name="onboarding_item_usage_action">Allow</string>
-
-    <string name="onboarding_item_shizuku_title">Secure settings via Shizuku</string>
-    <string name="onboarding_item_shizuku_ready_subtitle">Shizuku is running. Tap Authorize to run the one-time grant.</string>
-    <string name="onboarding_item_shizuku_not_running_subtitle">Open Shizuku and start it with Wireless debugging, then come back.</string>
-    <string name="onboarding_item_shizuku_missing_subtitle">Install Shizuku to grant without a computer, or use the ADB command below.</string>
-    <string name="onboarding_item_shizuku_done_subtitle">WRITE_SECURE_SETTINGS is granted. Shizuku is no longer required for monitoring.</string>
-    <string name="onboarding_item_shizuku_action_authorize">Authorize</string>
-    <string name="onboarding_item_shizuku_action_open">Open Shizuku</string>
-    <string name="onboarding_item_shizuku_action_get">Get Shizuku</string>
-
-    <string name="onboarding_item_adb_title">One-time ADB grant</string>
-    <string name="onboarding_item_adb_pending_subtitle">Run the command below on your computer with USB debugging on. This screen detects it automatically.</string>
-    <string name="onboarding_item_adb_done_subtitle">WRITE_SECURE_SETTINGS is granted. You can unplug USB now.</string>
-    <string name="onboarding_item_adb_action_copy">Copy command</string>
-    <string name="onboarding_item_adb_action_copied">Copied</string>
-
-    <string name="onboarding_item_battery_title">Unrestricted battery (optional)</string>
-    <string name="onboarding_item_battery_subtitle">Keeps the monitor alive so settings always restore reliably.</string>
-    <string name="onboarding_item_battery_action">Exempt</string>
-
-    <string name="onboarding_item_notifications_title">Notifications (optional)</string>
-    <string name="onboarding_item_notifications_subtitle">Shows live protection status and alerts if a setting fails to restore.</string>
-    <string name="onboarding_item_notifications_action">Allow</string>
-
-    <!-- Step 3: Visual walkthrough + inline app picker -->
-    <string name="onboarding_walkthrough_eyebrow">How it works</string>
-    <string name="onboarding_walkthrough_title">Automatic hardening, zero spoofing</string>
-    <string name="onboarding_walkthrough_subtitle">Pick the banking or sensitive apps you want protected right here.</string>
-    <string name="onboarding_video_title">Real state protection</string>
-    <string name="onboarding_video_subtitle">Switches off Dev options, ADB &amp; Accessibility when a watched app opens, then restores them.</string>
-    <string name="onboarding_video_duration">15s preview</string>
-    <string name="onboarding_bullet_real">Changes real Android settings - nothing is hooked or spoofed.</string>
-    <string name="onboarding_bullet_safe">Snapshots your exact state before disabling and restores it automatically, even after a crash.</string>
-    <string name="onboarding_bullet_fast">Control protection anytime from the Hero card, Quick Settings tile, or home widget.</string>
-
-    <string name="onboarding_picker_title">Apps to watch</string>
-    <string name="onboarding_picker_empty">No apps selected yet. Pick at least one app to protect.</string>
+    <!-- Apps to watch -->
+    <string name="onboarding_apps_eyebrow">Apps</string>
+    <string name="onboarding_apps_title">Choose the apps to watch</string>
+    <string name="onboarding_apps_subtitle">Pick the apps that complain. You can change the list later on the Protect tab.</string>
+    <string name="onboarding_picker_title">Watched apps</string>
+    <string name="onboarding_picker_empty">No apps chosen yet</string>
     <plurals name="onboarding_picker_selected">
-        <item quantity="one">%1$d app selected for protection</item>
-        <item quantity="other">%1$d apps selected for protection</item>
+        <item quantity="one">%1$d app chosen</item>
+        <item quantity="other">%1$d apps chosen</item>
     </plurals>
     <string name="onboarding_picker_action">Choose apps</string>
 
-    <!-- Step 4: Ready -->
-    <string name="onboarding_ready_eyebrow">Ready to protect</string>
-    <string name="onboarding_ready_title">WardenPlus is set up</string>
-    <string name="onboarding_ready_subtitle">Start monitoring with one tap on the home screen whenever you are ready.</string>
+    <!-- Permissions -->
+    <string name="onboarding_permission_eyebrow">Permission</string>
+    <string name="onboarding_allowed">Allowed</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_usage_title">Allow usage access</string>
+    <string name="onboarding_usage_subtitle">In the list that opens, find WardenPlus and turn it on.</string>
+    <string name="onboarding_usage_reason_title">Sees which app is open</string>
+    <string name="onboarding_battery_reason_title">Stays awake while it watches</string>
+    <string name="onboarding_battery_maker_title">One more step on this phone</string>
+    <string name="onboarding_battery_subtitle">Otherwise the system can stop WardenPlus before your settings are back on.</string>
+    <string name="onboarding_notifications_title">Allow notifications</string>
+    <string name="onboarding_notifications_subtitle">You can leave these off. Watching works without them.</string>
+    <string name="onboarding_notifications_reason_title">Tells you if something fails</string>
+    <string name="onboarding_notifications_denied">Notifications are off. Turn them on in notification settings.</string>
+
+    <!-- Secure settings grant -->
+    <string name="onboarding_grant_eyebrow">One-time grant</string>
+    <string name="onboarding_grant_title">Let WardenPlus switch settings</string>
+    <string name="onboarding_grant_subtitle">Android only allows this with a one-time grant. Use Shizuku on this phone, or a computer. Either one is enough.</string>
+    <string name="onboarding_shizuku_title">On this phone, with Shizuku</string>
+    <string name="onboarding_shizuku_missing">Install Shizuku, then come back here.</string>
+    <string name="onboarding_shizuku_not_running">Open Shizuku and start it with Wireless debugging, then come back here.</string>
+    <string name="onboarding_shizuku_ready">Shizuku is running. Tap the button, then Allow.</string>
+    <string name="onboarding_adb_title">From a computer, with adb</string>
+    <string name="onboarding_adb_pending">Turn on USB debugging, connect the phone and run this command. This page updates by itself.</string>
+    <string name="onboarding_adb_copy">Copy command</string>
+    <string name="onboarding_grant_done">Granted. It stays after restarts and updates.</string>
+
+    <!-- Ready -->
+    <string name="onboarding_ready_eyebrow">Setup</string>
+    <string name="onboarding_ready_title">WardenPlus is ready</string>
+    <string name="onboarding_ready_subtitle">Tap Start on the home screen to begin watching.</string>
+    <string name="onboarding_unfinished_title">Almost there</string>
+    <string name="onboarding_unfinished_subtitle">WardenPlus can start once usage access and the one-time grant are done. The Setup card on the home screen has both.</string>
     <string name="onboarding_ready_cta">Open WardenPlus</string>
-    <string name="onboarding_summary_method">Secure settings</string>
-    <string name="onboarding_summary_method_done">Granted</string>
-    <string name="onboarding_summary_method_pending">Use Shizuku or ADB</string>
-    <string name="onboarding_summary_permissions">Core permissions</string>
-    <string name="onboarding_summary_permissions_done">All required granted</string>
-    <string name="onboarding_summary_permissions_pending">Finish in Setup</string>
     <string name="onboarding_summary_apps">Watched apps</string>
-    <string name="onboarding_summary_apps_none">Pick on Home</string>
-    <plurals name="onboarding_summary_apps_count">
-        <item quantity="one">%1$d app watched</item>
-        <item quantity="other">%1$d apps watched</item>
-    </plurals>
+    <string name="onboarding_summary_apps_none">None yet</string>
+    <string name="onboarding_summary_usage">Usage access</string>
+    <string name="onboarding_summary_grant">One-time grant</string>
+    <string name="onboarding_summary_battery">Background activity</string>
+    <string name="onboarding_summary_notifications">Notifications</string>
+    <string name="onboarding_summary_done">Allowed</string>
+    <string name="onboarding_summary_missing">Not done yet</string>
+    <string name="onboarding_summary_off">Off</string>
 </resources>

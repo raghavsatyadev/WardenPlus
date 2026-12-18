@@ -3,127 +3,118 @@ package io.github.raghavsatyadev.wardenplus.desktop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Build flavors the Desktop ADB Helper can grant WRITE_SECURE_SETTINGS to. */
-internal enum class DesktopTargetBuild(
-  val optionId: String,
-  val label: String,
-  val packageIds: List<String>,
-) {
-  RELEASE(
-    optionId = "release",
-    label = "WardenPlus (Play / GitHub Release)",
-    packageIds = listOf("io.github.raghavsatyadev.wardenplus"),
-  ),
-  DEBUG(
-    optionId = "debug",
-    label = "WardenPlus [D] (Debug Build)",
-    packageIds = listOf("io.github.raghavsatyadev.wardenplus.debug"),
-  ),
-  BOTH(
-    optionId = "both",
-    label = "Both Release & Debug",
-    packageIds =
-      listOf(
-        "io.github.raghavsatyadev.wardenplus",
-        "io.github.raghavsatyadev.wardenplus.debug",
-      ),
-  );
-
-  companion object {
-    fun fromOptionId(id: String?): DesktopTargetBuild =
-      entries.firstOrNull { it.optionId == id } ?: RELEASE
-  }
+/** The WardenPlus builds that can be on a phone, side by side. */
+internal enum class WardenBuild(val label: String, val packageId: String) {
+  RELEASE("WardenPlus", "io.github.raghavsatyadev.wardenplus"),
+  DEBUG("WardenPlus [D]", "io.github.raghavsatyadev.wardenplus.debug"),
 }
 
-/** Snapshot of local ADB availability and connected authorized devices. */
-internal data class AdbDeviceCheck(
-  val adbAvailable: Boolean = false,
-  val authorizedDevices: List<String> = emptyList(),
-  val unauthorizedCount: Int = 0,
-  val error: String? = null,
-)
+/** What adb sees right now: the phone, the WardenPlus builds on it and which have the grant. */
+internal data class PhoneCheck(
+  val adbAvailable: Boolean = true,
+  val serial: String? = null,
+  val unauthorized: Boolean = false,
+  val installed: List<WardenBuild> = emptyList(),
+  val granted: Set<WardenBuild> = emptySet(),
+) {
+  val allGranted: Boolean
+    get() = installed.isNotEmpty() && granted.containsAll(installed)
+
+  /** The build whose command to show when the user runs it by hand. */
+  val commandBuild: WardenBuild
+    get() =
+      installed.firstOrNull { it !in granted } ?: installed.firstOrNull() ?: WardenBuild.RELEASE
+
+  /** What stands in the way of the grant, or null when it can run. */
+  val problem: String?
+    get() =
+      when {
+        !adbAvailable -> "adb was not found. Install Android Platform-Tools and add it to PATH."
+        serial == null && unauthorized ->
+          "Unlock the phone and tap Allow on the USB debugging prompt."
+        serial == null -> "No phone found. Turn on USB debugging and connect the cable."
+        installed.isEmpty() -> "WardenPlus is not on this phone. Install it there first."
+        else -> null
+      }
+}
 
 /** Result of running `adb shell pm grant <pkg> android.permission.WRITE_SECURE_SETTINGS`. */
-internal data class AdbGrantResult(
-  val succeeded: Boolean,
-  val message: String,
-)
+internal data class AdbGrantResult(val succeeded: Boolean, val message: String)
 
 internal object DesktopAdbHelper {
   private const val PERMISSION = "android.permission.WRITE_SECURE_SETTINGS"
+  private val whitespace = Regex("\\s+")
 
-  fun commandFor(packageId: String): String = "adb shell pm grant $packageId $PERMISSION"
+  fun commandFor(build: WardenBuild): String = "adb shell pm grant ${build.packageId} $PERMISSION"
 
-  suspend fun checkDevices(): AdbDeviceCheck =
+  /** Reads the connected phones and settles on the first one that has WardenPlus. */
+  suspend fun checkPhone(): PhoneCheck =
     withContext(Dispatchers.IO) {
-      val run = runProcess("adb", "devices")
-      if (run == null) {
-        return@withContext AdbDeviceCheck(
-          adbAvailable = false,
-          error = "adb was not found on PATH. Install Android Platform-Tools or copy the command below.",
+      val run = runProcess("adb", "devices") ?: return@withContext PhoneCheck(adbAvailable = false)
+      val rows = run.second.lines().map { it.trim().split(whitespace) }.filter { it.size >= 2 }
+      val checks = rows.filter { it[1] == "device" }.map { checkDevice(it[0]) }
+      checks.firstOrNull { it.installed.isNotEmpty() }
+        ?: checks.firstOrNull()
+        ?: PhoneCheck(unauthorized = rows.any { it[1] == "unauthorized" })
+    }
+
+  private fun checkDevice(serial: String): PhoneCheck {
+    val packages =
+      runProcess(
+          "adb",
+          "-s",
+          serial,
+          "shell",
+          "pm",
+          "list",
+          "packages",
+          WardenBuild.RELEASE.packageId,
         )
-      }
-      val lines = run.second.lines().drop(1).map { it.trim() }.filter { it.isNotEmpty() }
-      val authorized = mutableListOf<String>()
-      var unauthorized = 0
-      for (line in lines) {
-        val parts = line.split(Regex("\\s+"))
-        if (parts.size >= 2) {
-          when (parts[1]) {
-            "device" -> authorized.add(parts[0])
-            "unauthorized" -> unauthorized++
-          }
-        }
-      }
-      AdbDeviceCheck(
-        adbAvailable = true,
-        authorizedDevices = authorized,
-        unauthorizedCount = unauthorized,
-        error =
-          when {
-            authorized.isNotEmpty() -> null
-            unauthorized > 0 -> "Unlock your phone and tap Allow on the USB debugging prompt."
-            else -> "No Android phone detected over USB. Turn on USB debugging and reconnect."
-          },
-      )
-    }
+        ?.second
+        .orEmpty()
+        .lines()
+        .map { it.trim().removePrefix("package:") }
+    val installed = WardenBuild.entries.filter { it.packageId in packages }
+    val granted = installed.filter { isGranted(serial, it) }.toSet()
+    return PhoneCheck(serial = serial, installed = installed, granted = granted)
+  }
 
-  suspend fun grantPermission(build: DesktopTargetBuild, deviceSerial: String? = null): AdbGrantResult =
+  private fun isGranted(serial: String, build: WardenBuild): Boolean =
+    runProcess("adb", "-s", serial, "shell", "dumpsys", "package", build.packageId)
+      ?.second
+      .orEmpty()
+      .contains("$PERMISSION: granted=true")
+
+  /** Grants every WardenPlus build found on the phone. */
+  suspend fun grant(phone: PhoneCheck): AdbGrantResult =
     withContext(Dispatchers.IO) {
-      val results = mutableListOf<String>()
-      var allOk = true
-      for (pkg in build.packageIds) {
-        val args = buildList {
-          add("adb")
-          if (!deviceSerial.isNullOrBlank()) {
-            add("-s")
-            add(deviceSerial)
-          }
-          addAll(listOf("shell", "pm", "grant", pkg, PERMISSION))
-        }
-        val outcome = runProcess(*args.toTypedArray())
-        if (outcome == null) {
-          return@withContext AdbGrantResult(
-            succeeded = false,
-            message = "adb is not available on PATH.",
-          )
-        }
-        if (outcome.first == 0) {
-          results.add("Granted for $pkg")
-        } else {
-          allOk = false
-          val detail = outcome.second.trim().ifEmpty { "exit code ${outcome.first}" }
-          results.add("$pkg: $detail")
-        }
+      val serial = phone.serial
+      val problem = phone.problem
+      if (serial == null || problem != null) {
+        return@withContext AdbGrantResult(false, problem ?: "No phone found.")
       }
-      AdbGrantResult(succeeded = allOk, message = results.joinToString(" | "))
+      val failures =
+        phone.installed.mapNotNull { build ->
+          val outcome =
+            runProcess("adb", "-s", serial, "shell", "pm", "grant", build.packageId, PERMISSION)
+          when {
+            outcome == null -> "adb is not available on PATH."
+            outcome.first == 0 -> null
+            else ->
+              "${build.label}: ${outcome.second.trim().ifEmpty { "exit code ${outcome.first}" }}"
+          }
+        }
+      if (failures.isEmpty()) {
+        AdbGrantResult(true, "Granted for ${phone.installed.joinToString(" and ") { it.label }}.")
+      } else {
+        AdbGrantResult(false, failures.joinToString("\n"))
+      }
     }
 
-  private fun runProcess(vararg argv: String): Pair<Int, String>? =
-    runCatching {
-      val process = ProcessBuilder(*argv).redirectErrorStream(true).start()
-      val output = process.inputStream.bufferedReader().use { it.readText() }
-      val exitCode = process.waitFor()
-      exitCode to output
-    }.getOrNull()
+  private fun runProcess(vararg argv: String): Pair<Int, String>? = runCatching {
+    val process = ProcessBuilder(*argv).redirectErrorStream(true).start()
+    val output = process.inputStream.bufferedReader().use { it.readText() }
+    process.waitFor() to output
+  }
+    .getOrNull()
 }

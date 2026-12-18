@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -121,22 +122,22 @@ fun AppPickerSheet(vm: TargetsViewModel, onDismiss: () -> Unit) {
                 .fillMaxHeight()
                 .imePadding(),
         ) {
-            Row(
+            FlowRow(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = SheetHorizontalPadding),
-                verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     stringResource(R.string.targets_title),
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.padding(end = 12.dp).semantics { heading() },
                 )
                 Text(
                     pluralStringResource(R.plurals.targets_selected_count, targets.size, targets.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Bottom),
                 )
             }
 

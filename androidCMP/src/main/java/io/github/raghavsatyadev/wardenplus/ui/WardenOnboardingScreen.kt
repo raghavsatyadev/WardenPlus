@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -47,8 +48,8 @@ private const val ONBOARDING_GRANT_POLL_MS = 1000L
 private const val COPIED_RESET_MS = 2000L
 
 /**
- * Stateful Android onboarding journey: shows both ways to grant secure settings (Shizuku and ADB),
- * polls live grant completion while resumed, and lets users pick watched apps inline via [AppPickerSheet].
+ * Stateful setup guide: wires each step to its live permission, polls for the one-time grant while
+ * resumed, and opens [AppPickerSheet] in place.
  */
 @Composable
 internal fun WardenOnboardingScreen(
@@ -59,7 +60,7 @@ internal fun WardenOnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val setup by setupVm.state.collectAsStateWithLifecycle()
@@ -67,11 +68,16 @@ internal fun WardenOnboardingScreen(
     val targets by targetsVm.targets.collectAsStateWithLifecycle()
 
     var showAppPicker by rememberSaveable { mutableStateOf(false) }
+    var usageOpened by rememberSaveable { mutableStateOf(false) }
+    var notificationsRefused by rememberSaveable { mutableStateOf(false) }
     var adbCopied by remember { mutableStateOf(false) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { setupVm.refresh() }
+    ) { granted ->
+        notificationsRefused = !granted
+        setupVm.refresh()
+    }
 
     LaunchedEffect(adbCopied) {
         if (adbCopied) {
@@ -95,32 +101,43 @@ internal fun WardenOnboardingScreen(
     val adbCommand = stringResource(R.string.setup_grant_command, context.packageName)
 
     WardenOnboardingContent(
-        setup = setup,
-        shizukuGrant = shizukuGrant,
-        watchedAppCount = targets.size,
-        adbCommand = adbCommand,
-        adbCopied = adbCopied,
-        onOpenUsageAccess = { context.openUsageAccessSettings() },
-        onShizukuAction = {
-            when (setup.shizuku) {
-                ShizukuStatus.NOT_INSTALLED -> context.getShizuku()
-                ShizukuStatus.NOT_RUNNING -> context.openShizuku()
-                ShizukuStatus.NEEDS_PERMISSION, ShizukuStatus.READY -> setupVm.grantWithShizuku()
-            }
-        },
-        onCopyAdbCommand = {
-            clipboard.setText(AnnotatedString(adbCommand))
-            adbCopied = true
-        },
-        onRequestBattery = { context.requestBatteryExemption() },
-        onRequestNotifications = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                context.openNotificationSettings()
-            }
-        },
-        onOpenAppPicker = { showAppPicker = true },
+        state = WardenOnboardingState(
+            setup = setup,
+            shizukuGrant = shizukuGrant,
+            watchedAppCount = targets.size,
+            adbCommand = adbCommand,
+            adbCopied = adbCopied,
+            showRestrictedHelp = usageOpened && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,
+            notificationsRefused = notificationsRefused,
+        ),
+        actions = WardenOnboardingActions(
+            openUsageAccess = {
+                usageOpened = true
+                context.openUsageAccessSettings()
+            },
+            openAppSettings = { context.openAppDetailsSettings() },
+            grantWithShizuku = {
+                when (setup.shizuku) {
+                    ShizukuStatus.NOT_INSTALLED -> context.getShizuku()
+                    ShizukuStatus.NOT_RUNNING -> context.openShizuku()
+                    ShizukuStatus.NEEDS_PERMISSION, ShizukuStatus.READY -> setupVm.grantWithShizuku()
+                }
+            },
+            copyAdbCommand = {
+                clipboard.setText(AnnotatedString(adbCommand))
+                adbCopied = true
+            },
+            requestBattery = { context.requestBatteryExemption() },
+            requestNotifications = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    context.openNotificationSettings()
+                }
+            },
+            openNotificationSettings = { context.openNotificationSettings() },
+            chooseApps = { showAppPicker = true },
+        ),
         onComplete = onComplete,
         onSkip = onSkip,
         topBarTrailing = { ShellThemeToggleButton() },
@@ -132,51 +149,24 @@ internal fun WardenOnboardingScreen(
     }
 }
 
-/** Stateless onboarding UI driven by AppKit's [OnboardingFlowScaffold]. */
+/** Stateless setup guide driven by AppKit's [OnboardingFlowScaffold]. */
 @Composable
 internal fun WardenOnboardingContent(
-    setup: SetupState,
-    shizukuGrant: ShizukuGrantState,
-    watchedAppCount: Int,
-    adbCommand: String,
-    adbCopied: Boolean,
-    onOpenUsageAccess: () -> Unit,
-    onShizukuAction: () -> Unit,
-    onCopyAdbCommand: () -> Unit,
-    onRequestBattery: () -> Unit,
-    onRequestNotifications: () -> Unit,
-    onOpenAppPicker: () -> Unit,
+    state: WardenOnboardingState,
+    actions: WardenOnboardingActions,
     onComplete: (OnboardingAnswers) -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
     topBarTrailing: (@Composable () -> Unit)? = null,
 ) {
-    val copy = rememberWardenOnboardingCopy(
-        setup = setup,
-        shizukuGrant = shizukuGrant,
-        watchedAppCount = watchedAppCount,
-        adbCopied = adbCopied,
-    )
-
-    val flowState = rememberOnboardingFlowState(
-        onComplete = onComplete,
-    ) {
-        resolveWardenOnboardingSteps(
-            copy = copy,
-            setup = setup,
-            shizukuGrant = shizukuGrant,
-            adbCommand = adbCommand,
-            onOpenUsageAccess = onOpenUsageAccess,
-            onShizukuAction = onShizukuAction,
-            onCopyAdbCommand = onCopyAdbCommand,
-            onRequestBattery = onRequestBattery,
-            onRequestNotifications = onRequestNotifications,
-            interactivePicker = { demoMod ->
-                InlineAppPickerCard(
-                    watchedAppCount = watchedAppCount,
-                    onChooseApps = onOpenAppPicker,
-                    modifier = demoMod,
-                )
+    val res = LocalResources.current
+    val flowState = rememberOnboardingFlowState(onComplete = onComplete) {
+        wardenOnboardingSteps(
+            res = res,
+            state = state,
+            actions = actions,
+            appPicker = {
+                InlineAppPickerCard(watchedAppCount = state.watchedAppCount, onChooseApps = actions.chooseApps)
             },
         )
     }
@@ -227,17 +217,8 @@ private fun InlineAppPickerCard(
 private fun WardenOnboardingDarkPreview() {
     WardenPlusTheme(AppThemeMode.DARK) {
         WardenOnboardingContent(
-            setup = SetupState(usageAccess = true, writeSecureSettings = false, shizuku = ShizukuStatus.READY),
-            shizukuGrant = ShizukuGrantState(),
-            watchedAppCount = 2,
-            adbCommand = "adb shell pm grant io.github.raghavsatyadev.wardenplus android.permission.WRITE_SECURE_SETTINGS",
-            adbCopied = false,
-            onOpenUsageAccess = {},
-            onShizukuAction = {},
-            onCopyAdbCommand = {},
-            onRequestBattery = {},
-            onRequestNotifications = {},
-            onOpenAppPicker = {},
+            state = WardenOnboardingState(setup = SetupState(shizuku = ShizukuStatus.READY)),
+            actions = WardenOnboardingActions(),
             onComplete = {},
             onSkip = {},
             topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.DARK, onModeChange = {}) },
@@ -250,20 +231,19 @@ private fun WardenOnboardingDarkPreview() {
 private fun WardenOnboardingLightPreview() {
     WardenPlusTheme(AppThemeMode.LIGHT) {
         WardenOnboardingContent(
-            setup = SetupState(usageAccess = true, writeSecureSettings = true),
-            shizukuGrant = ShizukuGrantState(),
-            watchedAppCount = 3,
-            adbCommand = "adb shell pm grant io.github.raghavsatyadev.wardenplus android.permission.WRITE_SECURE_SETTINGS",
-            adbCopied = false,
-            onOpenUsageAccess = {},
-            onShizukuAction = {},
-            onCopyAdbCommand = {},
-            onRequestBattery = {},
-            onRequestNotifications = {},
-            onOpenAppPicker = {},
+            state = WardenOnboardingState(watchedAppCount = 3),
+            actions = WardenOnboardingActions(),
             onComplete = {},
             onSkip = {},
             topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.LIGHT, onModeChange = {}) },
         )
+    }
+}
+
+@Preview(name = "App picker card", showBackground = true)
+@Composable
+private fun InlineAppPickerCardPreview() {
+    WardenPlusTheme(AppThemeMode.LIGHT) {
+        InlineAppPickerCard(watchedAppCount = 2, onChooseApps = {})
     }
 }

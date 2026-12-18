@@ -9,79 +9,77 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import io.github.raghavsatyadev.appkit.onboarding.ChecklistSparkGraphic
-import io.github.raghavsatyadev.appkit.onboarding.DeviceLinkGraphic
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingFeature
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingMedia
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingOption
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupItem
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingVideoSource
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
-import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
 import io.github.raghavsatyadev.wardenplus.shell.ShellThemeToggleButton
-import io.github.raghavsatyadev.wardenplus.shell.WardenLifecycleGraphic
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
-import io.github.raghavsatyadev.wardenplus.shell.WardenShieldRadarGraphic
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private const val PHONE_POLL_MS = 3_000L
+
+/** What the desktop guide shows live. [phone] is null until the first check finishes. */
+internal data class DesktopOnboardingState(
+  val phone: PhoneCheck? = null,
+  val granting: Boolean = false,
+  val grantError: String? = null,
+  val copied: Boolean = false,
+)
+
 /**
- * Stateful Desktop ADB Helper onboarding: branches by installed WardenPlus build flavor, detects
- * connected Android devices over ADB, and runs or copies the one-time `WRITE_SECURE_SETTINGS`
- * grant right inside onboarding.
+ * Desktop setup guide: looks for the phone every few seconds and gives the installed WardenPlus the
+ * one-time `WRITE_SECURE_SETTINGS` grant in place.
  */
 @Composable
 fun DesktopOnboardingScreen(
-  initialGoalId: String?,
   onCopy: (String) -> Unit,
   onComplete: (OnboardingAnswers) -> Unit,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val scope = rememberCoroutineScope()
-  var adbCheck by remember { mutableStateOf<AdbDeviceCheck?>(null) }
-  var checkingDevices by remember { mutableStateOf(false) }
-  var grantResult by remember { mutableStateOf<AdbGrantResult?>(null) }
-  var granting by remember { mutableStateOf(false) }
-  var copiedCommand by remember { mutableStateOf(false) }
+  var state by remember { mutableStateOf(DesktopOnboardingState()) }
 
-  fun probeDevices() {
-    if (checkingDevices) return
-    scope.launch {
-      checkingDevices = true
-      adbCheck = DesktopAdbHelper.checkDevices()
-      checkingDevices = false
+  LaunchedEffect(state.phone?.allGranted) {
+    while (state.phone?.allGranted != true) {
+      if (!state.granting) {
+        val phone = DesktopAdbHelper.checkPhone()
+        state = state.copy(phone = phone)
+      }
+      delay(PHONE_POLL_MS)
     }
   }
 
-  LaunchedEffect(Unit) { probeDevices() }
-
   DesktopOnboardingContent(
-    initialGoalId = initialGoalId,
-    adbCheck = adbCheck,
-    checkingDevices = checkingDevices,
-    grantResult = grantResult,
-    granting = granting,
-    copiedCommand = copiedCommand,
-    onCheckDevices = ::probeDevices,
-    onGrant = { build ->
-      if (granting) return@DesktopOnboardingContent
-      scope.launch {
-        granting = true
-        val serial = adbCheck?.authorizedDevices?.firstOrNull()
-        grantResult = DesktopAdbHelper.grantPermission(build, serial)
-        granting = false
+    state = state,
+    onGrant = {
+      val phone = state.phone
+      if (phone != null && !state.granting) {
+        scope.launch {
+          state = state.copy(granting = true, grantError = null)
+          val result = DesktopAdbHelper.grant(phone)
+          val after = DesktopAdbHelper.checkPhone()
+          state =
+            state.copy(
+              phone = after,
+              granting = false,
+              grantError = if (result.succeeded) null else result.message,
+            )
+        }
       }
     },
-    onCopyCommand = { cmd ->
-      onCopy(cmd)
-      copiedCommand = true
+    onCopyCommand = { command ->
+      onCopy(command)
+      state = state.copy(copied = true)
     },
     onComplete = onComplete,
     onSkip = onSkip,
@@ -90,177 +88,21 @@ fun DesktopOnboardingScreen(
   )
 }
 
-/** Stateless Desktop onboarding content with inline light and dark previews. */
+/** Stateless desktop setup guide. */
 @Composable
 internal fun DesktopOnboardingContent(
-  initialGoalId: String?,
-  adbCheck: AdbDeviceCheck?,
-  checkingDevices: Boolean,
-  grantResult: AdbGrantResult?,
-  granting: Boolean,
-  copiedCommand: Boolean,
-  onCheckDevices: () -> Unit,
-  onGrant: (DesktopTargetBuild) -> Unit,
+  state: DesktopOnboardingState,
+  onGrant: () -> Unit,
   onCopyCommand: (String) -> Unit,
   onComplete: (OnboardingAnswers) -> Unit,
   onSkip: () -> Unit,
   modifier: Modifier = Modifier,
   topBarTrailing: (@Composable () -> Unit)? = null,
 ) {
-  val initialAnswers =
-    remember(initialGoalId) {
-      val goal = initialGoalId ?: DesktopTargetBuild.RELEASE.optionId
-      OnboardingAnswers().withOption(OnboardingStore.GOAL_STEP_ID, goal)
-    }
-
   val flowState =
-    rememberOnboardingFlowState(
-      initialAnswers = initialAnswers,
-      onComplete = onComplete,
-    ) { answers ->
-      val build = DesktopTargetBuild.fromOptionId(answers.selectedOption(OnboardingStore.GOAL_STEP_ID))
-      val primaryCommand = DesktopAdbHelper.commandFor(build.packageIds.first())
-      val deviceCount = adbCheck?.authorizedDevices?.size ?: 0
-
-      val deviceStatus =
-        when {
-          checkingDevices -> OnboardingSetupStatus.InProgress
-          deviceCount > 0 -> OnboardingSetupStatus.Completed
-          adbCheck?.error != null -> OnboardingSetupStatus.NeedsAttention(adbCheck.error)
-          else -> OnboardingSetupStatus.Pending
-        }
-
-      val grantStatus =
-        when {
-          granting -> OnboardingSetupStatus.InProgress
-          grantResult?.succeeded == true -> OnboardingSetupStatus.Completed
-          copiedCommand && adbCheck?.adbAvailable == false -> OnboardingSetupStatus.Completed
-          grantResult != null && !grantResult.succeeded ->
-            OnboardingSetupStatus.NeedsAttention(grantResult.message)
-          else -> OnboardingSetupStatus.Pending
-        }
-
-      listOf(
-        OnboardingStep.ChoiceStep(
-          id = OnboardingStore.GOAL_STEP_ID,
-          eyebrow = "Desktop ADB Helper",
-          title = "Which WardenPlus build is on your phone?",
-          subtitle = "We will tailor the one-time WRITE_SECURE_SETTINGS grant for your installed app.",
-          media = OnboardingMedia.Graphic { WardenShieldRadarGraphic(it) },
-          options =
-            listOf(
-              OnboardingOption(
-                id = DesktopTargetBuild.RELEASE.optionId,
-                title = "WardenPlus (Release)",
-                subtitle = "Installed from Google Play or GitHub Releases.",
-                icon = OnboardingIcons.Shield,
-                badge = "Recommended",
-              ),
-              OnboardingOption(
-                id = DesktopTargetBuild.DEBUG.optionId,
-                title = "WardenPlus [D] (Debug)",
-                subtitle = "Side-by-side debug build with .debug package ID.",
-                icon = OnboardingIcons.Sparkle,
-              ),
-              OnboardingOption(
-                id = DesktopTargetBuild.BOTH.optionId,
-                title = "Both Release & Debug",
-                subtitle = "Grant permission to both builds on the connected phone.",
-                icon = OnboardingIcons.Shield,
-              ),
-            ),
-        ),
-        OnboardingStep.SetupStep(
-          id = "desktop_adb_setup",
-          eyebrow = "Live ADB setup",
-          title = "Connect phone & grant permission",
-          subtitle = "Enable USB debugging on your phone, connect over USB, and grant directly or copy the command.",
-          media = OnboardingMedia.Graphic { DeviceLinkGraphic(it) },
-          items =
-            listOf(
-              OnboardingSetupItem(
-                id = "adb_detect",
-                title = "Detect Android phone over USB",
-                subtitle =
-                  if (deviceCount > 0) {
-                    "Connected: ${adbCheck?.authorizedDevices?.joinToString(", ")}"
-                  } else {
-                    "Checks `adb devices` for an authorized phone."
-                  },
-                actionLabel = if (checkingDevices) "Checking..." else "Detect device",
-                status = deviceStatus,
-                required = false,
-                icon = OnboardingIcons.Shield,
-                onAction = onCheckDevices,
-              ),
-              OnboardingSetupItem(
-                id = "adb_grant",
-                title = "Grant WRITE_SECURE_SETTINGS",
-                subtitle =
-                  if (deviceCount > 0) {
-                    "Run the one-time grant directly on your connected phone."
-                  } else {
-                    "Copy the adb command to run in your terminal."
-                  },
-                actionLabel = if (deviceCount > 0) "Grant now" else "Copy command",
-                status = grantStatus,
-                required = false,
-                helperHint = primaryCommand,
-                icon = OnboardingIcons.Sparkle,
-                onAction = {
-                  if (deviceCount > 0) onGrant(build) else onCopyCommand(primaryCommand)
-                },
-              ),
-            ),
-        ),
-        OnboardingStep.WalkthroughStep(
-          id = "desktop_how_it_works",
-          eyebrow = "How it works",
-          title = "Real protection, zero spoofing",
-          subtitle = "Once granted, your computer is no longer needed. WardenPlus runs on-device.",
-          media =
-            OnboardingMedia.Video(
-              source =
-                OnboardingVideoSource(
-                  uri = "",
-                  title = "Automatic Hardening Lifecycle",
-                  subtitle = "Locks Dev options, USB/Wireless ADB & Accessibility when a watched app opens.",
-                  durationLabel = "Preview",
-                ),
-              fallbackGraphic = { WardenLifecycleGraphic(it) },
-            ),
-          highlights =
-            listOf(
-              "The grant survives reboots and app updates until WardenPlus is uninstalled.",
-              "WardenPlus snapshots your settings before turning them off and restores them on exit.",
-              "Disconnect your USB cable once the phone confirms setup is complete.",
-            ),
-        ),
-        OnboardingStep.ReadyStep(
-          id = "desktop_ready",
-          eyebrow = "All set",
-          title = "Desktop Helper ready",
-          subtitle = "You can re-run grants or copy commands anytime from the Grant Helper.",
-          media = OnboardingMedia.Graphic { ChecklistSparkGraphic(it) },
-          summaryItems =
-            listOf(
-              OnboardingSummaryHighlight("Target build", build.label, OnboardingIcons.Shield),
-              OnboardingSummaryHighlight(
-                "USB device",
-                if (deviceCount > 0) "${adbCheck?.authorizedDevices?.first()}" else "Manual command ready",
-                OnboardingIcons.Sparkle,
-              ),
-              OnboardingSummaryHighlight(
-                "Grant status",
-                if (grantResult?.succeeded == true) "Granted via ADB" else "Ready on Home",
-                OnboardingIcons.Check,
-              ),
-            ),
-          primaryActionLabel = "Open Grant Helper",
-        ),
-      )
+    rememberOnboardingFlowState(onComplete = onComplete) {
+      listOf(aboutStep(), connectStep(state, onGrant, onCopyCommand), readyStep(state))
     }
-
   OnboardingFlowScaffold(
     state = flowState,
     onSkip = onSkip,
@@ -269,44 +111,155 @@ internal fun DesktopOnboardingContent(
   )
 }
 
-@Preview
+private fun aboutStep() =
+  OnboardingStep.WalkthroughStep(
+    id = "desktop_about",
+    eyebrow = "Welcome",
+    title = "Set up WardenPlus on your phone",
+    subtitle =
+      "WardenPlus runs on the phone. This computer is needed once, to let it switch system settings.",
+    features =
+      listOf(
+        OnboardingFeature(
+          "What the grant allows",
+          "WardenPlus can turn Developer options, USB debugging and accessibility services off while " +
+            "a strict app is open, and back on after.",
+          OnboardingIcons.Shield,
+        ),
+        OnboardingFeature(
+          "One time only",
+          "It stays after restarts and app updates. Uninstalling WardenPlus removes it.",
+          OnboardingIcons.Check,
+        ),
+        OnboardingFeature(
+          "No computer needed later",
+          "You can disconnect the phone and turn USB debugging off when this is done.",
+          OnboardingIcons.Sparkle,
+        ),
+      ),
+  )
+
+private fun connectStep(
+  state: DesktopOnboardingState,
+  onGrant: () -> Unit,
+  onCopyCommand: (String) -> Unit,
+): OnboardingStep.SetupStep {
+  val phone = state.phone
+  val command = DesktopAdbHelper.commandFor(phone?.commandBuild ?: WardenBuild.RELEASE)
+  val problem = phone?.problem
+  val granted = phone?.allGranted == true
+  val canGrant = phone != null && problem == null
+  return OnboardingStep.SetupStep(
+    id = "desktop_connect",
+    eyebrow = "One-time grant",
+    title = "Connect the phone",
+    subtitle =
+      "On the phone, open Settings, About phone, and tap Build number seven times. Then turn on " +
+        "USB debugging in Developer options and connect the cable.",
+    items =
+      listOf(
+        OnboardingSetupItem(
+          id = "phone",
+          title = "Phone with WardenPlus",
+          subtitle =
+            if (canGrant) {
+              "${phone.installed.joinToString(" and ") { it.label }} found on ${phone.serial}."
+            } else {
+              "This page looks for the phone every few seconds."
+            },
+          actionLabel = "Looking",
+          status =
+            when {
+              canGrant -> OnboardingSetupStatus.Completed
+              problem != null -> OnboardingSetupStatus.NeedsAttention(problem)
+              else -> OnboardingSetupStatus.InProgress
+            },
+          icon = OnboardingIcons.Shield,
+          onAction = {},
+        ),
+        OnboardingSetupItem(
+          id = "grant",
+          title = "Permission to change settings",
+          subtitle =
+            when {
+              granted -> "Granted. Continue the setup on the phone."
+              canGrant -> "Runs the command below on the connected phone."
+              else -> "Connect the phone, or run this command yourself."
+            },
+          actionLabel =
+            when {
+              canGrant -> "Grant permission"
+              state.copied -> "Copied"
+              else -> "Copy command"
+            },
+          status =
+            when {
+              granted -> OnboardingSetupStatus.Completed
+              state.granting -> OnboardingSetupStatus.InProgress
+              state.grantError != null -> OnboardingSetupStatus.NeedsAttention(state.grantError)
+              else -> OnboardingSetupStatus.Pending
+            },
+          helperHint = if (granted) null else command,
+          icon = OnboardingIcons.Check,
+          onAction = { if (canGrant) onGrant() else onCopyCommand(command) },
+        ),
+      ),
+  )
+}
+
+private fun readyStep(state: DesktopOnboardingState): OnboardingStep.ReadyStep {
+  val phone = state.phone
+  val granted = phone?.allGranted == true
+  return OnboardingStep.ReadyStep(
+    id = "desktop_ready",
+    eyebrow = "Setup",
+    title = if (granted) "The phone is ready" else "The grant is not done yet",
+    subtitle =
+      if (granted) {
+        "Open WardenPlus on the phone to finish there. You can disconnect the cable."
+      } else {
+        "The next screen has the same button and command, for whenever the phone is at hand."
+      },
+    summaryItems =
+      listOf(
+        OnboardingSummaryHighlight(
+          "Phone",
+          phone?.serial ?: "Not connected",
+          if (phone?.serial != null) OnboardingIcons.Check else OnboardingIcons.Warning,
+        ),
+        OnboardingSummaryHighlight(
+          "Permission",
+          if (granted) "Granted" else "Not granted yet",
+          if (granted) OnboardingIcons.Check else OnboardingIcons.Warning,
+        ),
+      ),
+    primaryActionLabel = "Open WardenPlus",
+  )
+}
+
 @Composable
-private fun DesktopOnboardingDarkPreview() {
-  WardenPlusTheme(AppThemeMode.DARK) {
+private fun PreviewHost(mode: AppThemeMode, state: DesktopOnboardingState) {
+  WardenPlusTheme(mode) {
     DesktopOnboardingContent(
-      initialGoalId = DesktopTargetBuild.RELEASE.optionId,
-      adbCheck = AdbDeviceCheck(adbAvailable = true, authorizedDevices = listOf("emulator-5554")),
-      checkingDevices = false,
-      grantResult = null,
-      granting = false,
-      copiedCommand = false,
-      onCheckDevices = {},
+      state = state,
       onGrant = {},
       onCopyCommand = {},
       onComplete = {},
       onSkip = {},
-      topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.DARK, onModeChange = {}) },
+      topBarTrailing = { ExpressiveThemeToggleButton(mode = mode, onModeChange = {}) },
     )
   }
 }
 
 @Preview
 @Composable
-private fun DesktopOnboardingLightPreview() {
-  WardenPlusTheme(AppThemeMode.LIGHT) {
-    DesktopOnboardingContent(
-      initialGoalId = DesktopTargetBuild.DEBUG.optionId,
-      adbCheck = AdbDeviceCheck(adbAvailable = false, error = "adb not found"),
-      checkingDevices = false,
-      grantResult = null,
-      granting = false,
-      copiedCommand = false,
-      onCheckDevices = {},
-      onGrant = {},
-      onCopyCommand = {},
-      onComplete = {},
-      onSkip = {},
-      topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.LIGHT, onModeChange = {}) },
-    )
-  }
-}
+private fun DesktopOnboardingDarkPreview() =
+  PreviewHost(
+    AppThemeMode.DARK,
+    DesktopOnboardingState(PhoneCheck(serial = "emulator-5554", installed = WardenBuild.entries)),
+  )
+
+@Preview
+@Composable
+private fun DesktopOnboardingLightPreview() =
+  PreviewHost(AppThemeMode.LIGHT, DesktopOnboardingState(PhoneCheck(adbAvailable = false)))
