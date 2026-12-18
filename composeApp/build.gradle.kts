@@ -89,7 +89,10 @@ compose.desktop {
       packageVersion = desktopVersion
       vendor = "Raghav Satyadev"
       windows {
+        menu = true
         menuGroup = "WardenPlus"
+        // Without this the MSI installs for all users and stops with error 1925 unless run as admin.
+        perUserInstall = true
         iconFile.set(project.file("icons/app.ico"))
         upgradeUuid =
           if (isDevDesktop) "5f1d6c2e-9b7a-4e43-8d0c-2a6b1f3e7c91"
