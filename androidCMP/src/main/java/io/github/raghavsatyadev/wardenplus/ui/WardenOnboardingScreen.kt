@@ -39,7 +39,6 @@ import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.ShizukuStatus
-import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
 import io.github.raghavsatyadev.wardenplus.shell.ShellThemeToggleButton
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
 import kotlinx.coroutines.delay
@@ -48,15 +47,13 @@ private const val ONBOARDING_GRANT_POLL_MS = 1000L
 private const val COPIED_RESET_MS = 2000L
 
 /**
- * Stateful Android onboarding journey: adapts setup steps to the user's chosen grant path
- * (Shizuku, Desktop ADB Helper, or Full Lock + Hide), polls live grant completion while resumed,
- * and lets users pick watched apps inline via [AppPickerSheet].
+ * Stateful Android onboarding journey: shows both ways to grant secure settings (Shizuku and ADB),
+ * polls live grant completion while resumed, and lets users pick watched apps inline via [AppPickerSheet].
  */
 @Composable
 internal fun WardenOnboardingScreen(
     setupVm: SetupViewModel,
     targetsVm: TargetsViewModel,
-    initialGoalId: String?,
     onComplete: (OnboardingAnswers) -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
@@ -98,7 +95,6 @@ internal fun WardenOnboardingScreen(
     val adbCommand = stringResource(R.string.setup_grant_command, context.packageName)
 
     WardenOnboardingContent(
-        initialGoalId = initialGoalId,
         setup = setup,
         shizukuGrant = shizukuGrant,
         watchedAppCount = targets.size,
@@ -139,7 +135,6 @@ internal fun WardenOnboardingScreen(
 /** Stateless onboarding UI driven by AppKit's [OnboardingFlowScaffold]. */
 @Composable
 internal fun WardenOnboardingContent(
-    initialGoalId: String?,
     setup: SetupState,
     shizukuGrant: ShizukuGrantState,
     watchedAppCount: Int,
@@ -156,16 +151,6 @@ internal fun WardenOnboardingContent(
     modifier: Modifier = Modifier,
     topBarTrailing: (@Composable () -> Unit)? = null,
 ) {
-    val defaultGoal = remember(initialGoalId) {
-        initialGoalId ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WardenOnboardingPaths.SHIZUKU
-        } else {
-            WardenOnboardingPaths.ADB_DESKTOP
-        }
-    }
-    val initialAnswers = remember(defaultGoal) {
-        OnboardingAnswers().withOption(OnboardingStore.GOAL_STEP_ID, defaultGoal)
-    }
     val copy = rememberWardenOnboardingCopy(
         setup = setup,
         shizukuGrant = shizukuGrant,
@@ -174,12 +159,9 @@ internal fun WardenOnboardingContent(
     )
 
     val flowState = rememberOnboardingFlowState(
-        initialAnswers = initialAnswers,
         onComplete = onComplete,
-    ) { answers ->
+    ) {
         resolveWardenOnboardingSteps(
-            answers = answers,
-            defaultGoal = defaultGoal,
             copy = copy,
             setup = setup,
             shizukuGrant = shizukuGrant,
@@ -245,7 +227,6 @@ private fun InlineAppPickerCard(
 private fun WardenOnboardingDarkPreview() {
     WardenPlusTheme(AppThemeMode.DARK) {
         WardenOnboardingContent(
-            initialGoalId = WardenOnboardingPaths.SHIZUKU,
             setup = SetupState(usageAccess = true, writeSecureSettings = false, shizuku = ShizukuStatus.READY),
             shizukuGrant = ShizukuGrantState(),
             watchedAppCount = 2,
@@ -269,7 +250,6 @@ private fun WardenOnboardingDarkPreview() {
 private fun WardenOnboardingLightPreview() {
     WardenPlusTheme(AppThemeMode.LIGHT) {
         WardenOnboardingContent(
-            initialGoalId = WardenOnboardingPaths.ADB_DESKTOP,
             setup = SetupState(usageAccess = true, writeSecureSettings = true),
             shizukuGrant = ShizukuGrantState(),
             watchedAppCount = 3,

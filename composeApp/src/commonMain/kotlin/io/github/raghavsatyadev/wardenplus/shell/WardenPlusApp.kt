@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -26,7 +27,8 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
-import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsButton
+import io.github.raghavsatyadev.appkit.components.OverflowMenu
+import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
@@ -38,8 +40,6 @@ import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateSettingsRow
 import io.github.raghavsatyadev.wardenplus.resources.Res
-import io.github.raghavsatyadev.wardenplus.resources.shell_close
-import io.github.raghavsatyadev.wardenplus.resources.shell_diagnostics
 import io.github.raghavsatyadev.wardenplus.resources.shell_settings
 import io.github.raghavsatyadev.wardenplus.resources.shell_to_dark
 import io.github.raghavsatyadev.wardenplus.resources.shell_to_light
@@ -197,17 +197,22 @@ fun ShellThemeToggleButton(modifier: Modifier = Modifier) {
   )
 }
 
-/** Top-right of the home bar: diagnostics, the Dark/Light toggle and Settings. */
+/**
+ * Top-right of the home bar: the Dark/Light toggle, then Settings. With [extra] items the two share
+ * a three-dot menu so the bar stays short. Diagnostics is in Settings.
+ */
 @Composable
-fun RowScope.ShellTopBarActions() {
+fun RowScope.ShellTopBarActions(extra: List<OverflowMenuItem> = emptyList()) {
   val shell = LocalShellController.current
-  DiagnosticsButton(
-    label = stringResource(Res.string.shell_diagnostics),
-    closeLabel = stringResource(Res.string.shell_close),
-  )
+  val settings = stringResource(Res.string.shell_settings)
   ShellThemeToggleButton()
-  IconButton(onClick = shell.openSettings) {
-    Icon(Icons.Filled.Settings, contentDescription = stringResource(Res.string.shell_settings))
+  if (extra.isEmpty()) {
+    IconButton(onClick = shell.openSettings) {
+      Icon(Icons.Filled.Settings, contentDescription = settings)
+    }
+  } else {
+    val icon = rememberVectorPainter(Icons.Filled.Settings)
+    OverflowMenu(extra + OverflowMenuItem(settings, icon, onClick = shell.openSettings))
   }
 }
 

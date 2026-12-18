@@ -28,19 +28,14 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.FloatingToolbarScrollBehavior
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +54,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -67,16 +61,12 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupPositionProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.appkit.components.FloatingTab
 import io.github.raghavsatyadev.appkit.components.FloatingTabBar
 import io.github.raghavsatyadev.appkit.components.LocalTabBarInset
+import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
 import io.github.raghavsatyadev.appkit.components.TabBarInset
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.MonitorStatus
@@ -211,8 +201,11 @@ internal fun MainScreen(
                         )
                     },
                     actions = {
-                        HelpAction(onClick = { showGuide = true })
-                        ShellTopBarActions()
+                        val help = OverflowMenuItem(
+                            stringResource(R.string.guide_open),
+                            painterResource(R.drawable.ic_help),
+                        ) { showGuide = true }
+                        ShellTopBarActions(extra = listOf(help))
                     },
                 )
             },
@@ -369,37 +362,6 @@ internal fun MainNavigationBar(
         modifier = modifier,
         scrollBehavior = scrollBehavior,
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HelpAction(onClick: () -> Unit) {
-    val label = stringResource(R.string.guide_open)
-    val spacing = with(LocalDensity.current) { TOOLTIP_ANCHOR_SPACING.roundToPx() }
-    TooltipBox(
-        positionProvider = remember(spacing) { BelowAnchorPositionProvider(spacing) },
-        tooltip = { PlainTooltip { Text(label) } },
-        state = rememberTooltipState(),
-    ) {
-        IconButton(onClick = onClick) {
-            Icon(painterResource(R.drawable.ic_help), contentDescription = label)
-        }
-    }
-}
-
-private val TOOLTIP_ANCHOR_SPACING = 4.dp
-
-private class BelowAnchorPositionProvider(private val spacingPx: Int) : PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-    ): IntOffset {
-        val maxX = (windowSize.width - popupContentSize.width).coerceAtLeast(0)
-        val x = (anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2).coerceIn(0, maxX)
-        return IntOffset(x, anchorBounds.bottom + spacingPx)
-    }
 }
 
 @Preview(name = "Main navigation bar dark", showBackground = true)

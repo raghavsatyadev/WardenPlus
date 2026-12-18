@@ -59,6 +59,8 @@
     - {action: wait_for_ui_text, value: "Report Bug or Feedback|Local crash & diagnostic logs|Enable local crash & bug logs?"}
     - {action: press_back}
     - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "More options"}
+    - {action: wait, value: "1"}
     - {action: tap_text, target: "Settings"}
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Appearance"}
@@ -70,6 +72,8 @@
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Protect"}
     - {action: assert_ui_not_text, value: "Appearance"}
+    - {action: tap_text, target: "More options"}
+    - {action: wait, value: "1"}
     - {action: tap_text, target: "Settings"}
     - {action: wait, value: "1.5"}
     - {action: press_back}
@@ -105,6 +109,8 @@
     - {action: tap_text_optional, target: "Skip"}
     - {action: tap_text_optional, target: "Switch to dark theme"}
     - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "More options"}
+    - {action: wait, value: "1"}
     - {action: tap_text, target: "Settings"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Dark theme"}
@@ -112,6 +118,8 @@
     - {action: press_back}
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Switch to dark theme"}
+    - {action: tap_text, target: "More options"}
+    - {action: wait, value: "1"}
     - {action: tap_text, target: "Settings"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Dark theme"}

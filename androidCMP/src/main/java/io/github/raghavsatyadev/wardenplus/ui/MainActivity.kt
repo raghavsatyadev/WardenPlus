@@ -82,7 +82,6 @@ class MainActivity : ComponentActivity() {
                             WardenOnboardingScreen(
                                 setupVm = setupVm,
                                 targetsVm = targetsVm,
-                                initialGoalId = WardenPlusApplication.onboardingStore.primaryGoalId.value,
                                 onComplete = onComplete,
                                 onSkip = onSkip,
                             )

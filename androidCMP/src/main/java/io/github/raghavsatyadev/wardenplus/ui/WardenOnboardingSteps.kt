@@ -5,11 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.raghavsatyadev.appkit.onboarding.ChecklistSparkGraphic
-import io.github.raghavsatyadev.appkit.onboarding.DeviceLinkGraphic
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingMedia
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingOption
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupItem
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
@@ -18,34 +15,18 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingVideoSource
 import io.github.raghavsatyadev.appkit.onboarding.ShieldPulseGraphic
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.ShizukuStatus
-import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
 import io.github.raghavsatyadev.wardenplus.shell.WardenLifecycleGraphic
 import io.github.raghavsatyadev.wardenplus.shell.WardenShieldRadarGraphic
 
-internal object WardenOnboardingPaths {
-    const val SHIZUKU = "shizuku"
-    const val ADB_DESKTOP = "adb_desktop"
-    const val FULL_HIDE = "shizuku_hide"
-}
-
-/** Pre-resolved localized strings for the adaptive WardenPlus onboarding graph. */
+/** Pre-resolved localized strings for the WardenPlus onboarding graph. */
 internal data class WardenOnboardingCopy(
-    val choiceEyebrow: String,
-    val choiceTitle: String,
-    val choiceSubtitle: String,
-    val shizukuTitle: String,
-    val shizukuSubtitle: String,
-    val shizukuBadge: String,
-    val adbTitle: String,
-    val adbSubtitle: String,
-    val adbBadge: String,
-    val fullHideTitle: String,
-    val fullHideSubtitle: String,
+    val featuresEyebrow: String,
+    val featuresTitle: String,
+    val featuresSubtitle: String,
+    val features: List<String>,
     val setupEyebrow: String,
-    val setupShizukuTitle: String,
-    val setupShizukuSubtitle: String,
-    val setupAdbTitle: String,
-    val setupAdbSubtitle: String,
+    val setupTitle: String,
+    val setupSubtitle: String,
     val usageTitle: String,
     val usageSubtitle: String,
     val usageAction: String,
@@ -74,6 +55,7 @@ internal data class WardenOnboardingCopy(
     val readySubtitle: String,
     val readyCta: String,
     val summaryMethodLabel: String,
+    val summaryMethodValue: String,
     val summaryPermLabel: String,
     val summaryPermValue: String,
     val summaryAppsLabel: String,
@@ -87,22 +69,17 @@ internal fun rememberWardenOnboardingCopy(
     watchedAppCount: Int,
     adbCopied: Boolean,
 ): WardenOnboardingCopy = WardenOnboardingCopy(
-    choiceEyebrow = stringResource(R.string.onboarding_choice_eyebrow),
-    choiceTitle = stringResource(R.string.onboarding_choice_title),
-    choiceSubtitle = stringResource(R.string.onboarding_choice_subtitle),
-    shizukuTitle = stringResource(R.string.onboarding_path_shizuku_title),
-    shizukuSubtitle = stringResource(R.string.onboarding_path_shizuku_subtitle),
-    shizukuBadge = stringResource(R.string.onboarding_path_shizuku_badge),
-    adbTitle = stringResource(R.string.onboarding_path_adb_title),
-    adbSubtitle = stringResource(R.string.onboarding_path_adb_subtitle),
-    adbBadge = stringResource(R.string.onboarding_path_adb_badge),
-    fullHideTitle = stringResource(R.string.onboarding_path_full_hide_title),
-    fullHideSubtitle = stringResource(R.string.onboarding_path_full_hide_subtitle),
+    featuresEyebrow = stringResource(R.string.onboarding_features_eyebrow),
+    featuresTitle = stringResource(R.string.onboarding_features_title),
+    featuresSubtitle = stringResource(R.string.onboarding_features_subtitle),
+    features = listOf(
+        stringResource(R.string.onboarding_feature_lock),
+        stringResource(R.string.onboarding_feature_hide),
+        stringResource(R.string.onboarding_feature_control),
+    ),
     setupEyebrow = stringResource(R.string.onboarding_setup_eyebrow),
-    setupShizukuTitle = stringResource(R.string.onboarding_setup_shizuku_title),
-    setupShizukuSubtitle = stringResource(R.string.onboarding_setup_shizuku_subtitle),
-    setupAdbTitle = stringResource(R.string.onboarding_setup_adb_title),
-    setupAdbSubtitle = stringResource(R.string.onboarding_setup_adb_subtitle),
+    setupTitle = stringResource(R.string.onboarding_setup_title),
+    setupSubtitle = stringResource(R.string.onboarding_setup_subtitle),
     usageTitle = stringResource(R.string.onboarding_item_usage_title),
     usageSubtitle = stringResource(R.string.onboarding_item_usage_subtitle),
     usageAction = stringResource(R.string.onboarding_item_usage_action),
@@ -152,6 +129,11 @@ internal fun rememberWardenOnboardingCopy(
     readySubtitle = stringResource(R.string.onboarding_ready_subtitle),
     readyCta = stringResource(R.string.onboarding_ready_cta),
     summaryMethodLabel = stringResource(R.string.onboarding_summary_method),
+    summaryMethodValue = if (setup.writeSecureSettings) {
+        stringResource(R.string.onboarding_summary_method_done)
+    } else {
+        stringResource(R.string.onboarding_summary_method_pending)
+    },
     summaryPermLabel = stringResource(R.string.onboarding_summary_permissions),
     summaryPermValue = if (setup.requiredComplete) {
         stringResource(R.string.onboarding_summary_permissions_done)
@@ -166,10 +148,8 @@ internal fun rememberWardenOnboardingCopy(
     },
 )
 
-/** Resolves the adaptive branching onboarding step list for [answers]. */
+/** Resolves the onboarding steps. Everyone sees the same ones; every setup item is optional. */
 internal fun resolveWardenOnboardingSteps(
-    answers: OnboardingAnswers,
-    defaultGoal: String,
     copy: WardenOnboardingCopy,
     setup: SetupState,
     shizukuGrant: ShizukuGrantState,
@@ -181,13 +161,6 @@ internal fun resolveWardenOnboardingSteps(
     onRequestNotifications: () -> Unit,
     interactivePicker: @Composable (Modifier) -> Unit,
 ): List<OnboardingStep> {
-    val path = answers.selectedOption(OnboardingStore.GOAL_STEP_ID) ?: defaultGoal
-    val usesShizuku = path == WardenOnboardingPaths.SHIZUKU || path == WardenOnboardingPaths.FULL_HIDE
-    val pathDisplayName = when (path) {
-        WardenOnboardingPaths.SHIZUKU -> copy.shizukuTitle
-        WardenOnboardingPaths.FULL_HIDE -> copy.fullHideTitle
-        else -> copy.adbTitle
-    }
     val shizukuStatus = when {
         setup.writeSecureSettings -> OnboardingSetupStatus.Completed
         shizukuGrant.busy -> OnboardingSetupStatus.InProgress
@@ -208,34 +181,31 @@ internal fun resolveWardenOnboardingSteps(
                 onAction = onOpenUsageAccess,
             ),
         )
-        if (usesShizuku) {
-            add(
-                OnboardingSetupItem(
-                    id = "shizuku_grant",
-                    title = copy.itemShizukuTitle,
-                    subtitle = copy.itemShizukuSubtitle,
-                    actionLabel = copy.itemShizukuAction,
-                    status = shizukuStatus,
-                    required = false,
-                    icon = OnboardingIcons.Sparkle,
-                    onAction = onShizukuAction,
-                ),
-            )
-        } else {
-            add(
-                OnboardingSetupItem(
-                    id = "adb_grant",
-                    title = copy.itemAdbTitle,
-                    subtitle = copy.itemAdbSubtitle,
-                    actionLabel = copy.itemAdbAction,
-                    status = if (setup.writeSecureSettings) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-                    required = false,
-                    helperHint = adbCommand,
-                    icon = OnboardingIcons.Sparkle,
-                    onAction = onCopyAdbCommand,
-                ),
-            )
-        }
+        add(
+            OnboardingSetupItem(
+                id = "shizuku_grant",
+                title = copy.itemShizukuTitle,
+                subtitle = copy.itemShizukuSubtitle,
+                actionLabel = copy.itemShizukuAction,
+                status = shizukuStatus,
+                required = false,
+                icon = OnboardingIcons.Sparkle,
+                onAction = onShizukuAction,
+            ),
+        )
+        add(
+            OnboardingSetupItem(
+                id = "adb_grant",
+                title = copy.itemAdbTitle,
+                subtitle = copy.itemAdbSubtitle,
+                actionLabel = copy.itemAdbAction,
+                status = if (setup.writeSecureSettings) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
+                required = false,
+                helperHint = adbCommand,
+                icon = OnboardingIcons.Sparkle,
+                onAction = onCopyAdbCommand,
+            ),
+        )
         add(
             OnboardingSetupItem(
                 id = "battery",
@@ -248,62 +218,35 @@ internal fun resolveWardenOnboardingSteps(
                 onAction = onRequestBattery,
             ),
         )
-        if (path == WardenOnboardingPaths.FULL_HIDE) {
-            add(
-                OnboardingSetupItem(
-                    id = "notifications",
-                    title = copy.notifTitle,
-                    subtitle = copy.notifSubtitle,
-                    actionLabel = copy.notifAction,
-                    status = if (setup.notificationsAllowed) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-                    required = false,
-                    icon = OnboardingIcons.Check,
-                    onAction = onRequestNotifications,
-                ),
-            )
-        }
+        add(
+            OnboardingSetupItem(
+                id = "notifications",
+                title = copy.notifTitle,
+                subtitle = copy.notifSubtitle,
+                actionLabel = copy.notifAction,
+                status = if (setup.notificationsAllowed) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
+                required = false,
+                icon = OnboardingIcons.Check,
+                onAction = onRequestNotifications,
+            ),
+        )
     }
 
     return listOf(
-        OnboardingStep.ChoiceStep(
-            id = OnboardingStore.GOAL_STEP_ID,
-            eyebrow = copy.choiceEyebrow,
-            title = copy.choiceTitle,
-            subtitle = copy.choiceSubtitle,
+        OnboardingStep.WalkthroughStep(
+            id = "features",
+            eyebrow = copy.featuresEyebrow,
+            title = copy.featuresTitle,
+            subtitle = copy.featuresSubtitle,
             media = OnboardingMedia.Graphic { WardenShieldRadarGraphic(it) },
-            options = listOf(
-                OnboardingOption(
-                    id = WardenOnboardingPaths.SHIZUKU,
-                    title = copy.shizukuTitle,
-                    subtitle = copy.shizukuSubtitle,
-                    icon = OnboardingIcons.Shield,
-                    badge = copy.shizukuBadge,
-                ),
-                OnboardingOption(
-                    id = WardenOnboardingPaths.ADB_DESKTOP,
-                    title = copy.adbTitle,
-                    subtitle = copy.adbSubtitle,
-                    icon = OnboardingIcons.Sparkle,
-                    badge = copy.adbBadge,
-                ),
-                OnboardingOption(
-                    id = WardenOnboardingPaths.FULL_HIDE,
-                    title = copy.fullHideTitle,
-                    subtitle = copy.fullHideSubtitle,
-                    icon = OnboardingIcons.Shield,
-                ),
-            ),
+            highlights = copy.features,
         ),
         OnboardingStep.SetupStep(
-            id = if (usesShizuku) "setup_shizuku" else "setup_adb",
+            id = "setup",
             eyebrow = copy.setupEyebrow,
-            title = if (usesShizuku) copy.setupShizukuTitle else copy.setupAdbTitle,
-            subtitle = if (usesShizuku) copy.setupShizukuSubtitle else copy.setupAdbSubtitle,
-            media = if (usesShizuku) {
-                OnboardingMedia.Graphic { ShieldPulseGraphic(it) }
-            } else {
-                OnboardingMedia.Graphic { DeviceLinkGraphic(it) }
-            },
+            title = copy.setupTitle,
+            subtitle = copy.setupSubtitle,
+            media = OnboardingMedia.Graphic { ShieldPulseGraphic(it) },
             items = setupItems,
         ),
         OnboardingStep.WalkthroughStep(
@@ -330,7 +273,7 @@ internal fun resolveWardenOnboardingSteps(
             subtitle = copy.readySubtitle,
             media = OnboardingMedia.Graphic { ChecklistSparkGraphic(it) },
             summaryItems = listOf(
-                OnboardingSummaryHighlight(copy.summaryMethodLabel, pathDisplayName, OnboardingIcons.Shield),
+                OnboardingSummaryHighlight(copy.summaryMethodLabel, copy.summaryMethodValue, OnboardingIcons.Shield),
                 OnboardingSummaryHighlight(copy.summaryPermLabel, copy.summaryPermValue, OnboardingIcons.Check),
                 OnboardingSummaryHighlight(copy.summaryAppsLabel, copy.summaryAppsValue, OnboardingIcons.Sparkle),
             ),

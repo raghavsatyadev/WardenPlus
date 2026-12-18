@@ -116,6 +116,8 @@
     - {action: tap_text_optional, target: "Later"}
     - {action: tap_text_optional, target: "Skip"}
     - {action: wait, value: "1.5"}
+    - {action: tap_text, target: "More options"}
+    - {action: wait, value: "1"}
     - {action: tap_text, target: "Help"}
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Everything comes back by itself"}
@@ -125,6 +127,8 @@
     - {action: wait, value: "1.5"}
     - {action: assert_ui_not_text, value: "Everything comes back by itself|Got it"}
     - {action: assert_ui_text, value: "Protect"}
+    - {action: tap_text, target: "More options"}
+    - {action: wait, value: "1"}
     - {action: tap_text, target: "Help"}
     - {action: wait, value: "1.5"}
     - {action: tap_text, target: "Close help"}

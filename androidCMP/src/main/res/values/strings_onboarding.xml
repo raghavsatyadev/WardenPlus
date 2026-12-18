@@ -1,27 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Step 1: Adaptive setup path choice -->
-    <string name="onboarding_choice_eyebrow">Tailored setup</string>
-    <string name="onboarding_choice_title">How will you grant WardenPlus?</string>
-    <string name="onboarding_choice_subtitle">Android requires a one-time WRITE_SECURE_SETTINGS grant so WardenPlus can turn off Developer options, ADB, and Accessibility while a watched app is open.</string>
+    <!-- Feature list -->
+    <string name="onboarding_features_eyebrow">Welcome</string>
+    <string name="onboarding_features_title">Keep strict apps working</string>
+    <string name="onboarding_features_subtitle">Everything below is included. Next, a short setup.</string>
+    <string name="onboarding_feature_lock">Turns off Developer options, ADB and Accessibility while a watched app is open, then turns them back on.</string>
+    <string name="onboarding_feature_hide">Can hide apps you choose while a watched app is open (needs Shizuku).</string>
+    <string name="onboarding_feature_control">Start and stop it from the home screen, a Quick Settings tile or a widget.</string>
 
-    <string name="onboarding_path_shizuku_title">On-device with Shizuku</string>
-    <string name="onboarding_path_shizuku_subtitle">Grant directly on this phone via Wireless debugging and Shizuku (Android 11+). No computer needed.</string>
-    <string name="onboarding_path_shizuku_badge">No PC</string>
-
-    <string name="onboarding_path_adb_title">Computer / Desktop ADB Helper</string>
-    <string name="onboarding_path_adb_subtitle">Connect over USB and run one adb command from Windows, macOS, or Linux. Works on every Android version.</string>
-    <string name="onboarding_path_adb_badge">Recommended</string>
-
-    <string name="onboarding_path_full_hide_title">Full Lock + Hide Apps (Shizuku)</string>
-    <string name="onboarding_path_full_hide_subtitle">Disable Developer options, USB/Wireless ADB, Accessibility services, and hide sensitive apps via Shizuku.</string>
-
-    <!-- Step 2: Branched in-flow setup -->
-    <string name="onboarding_setup_eyebrow">In-flow setup</string>
-    <string name="onboarding_setup_shizuku_title">Grant permissions on-device</string>
-    <string name="onboarding_setup_shizuku_subtitle">Complete the two required grants below. WardenPlus checks automatically as soon as each one is allowed.</string>
-    <string name="onboarding_setup_adb_title">Grant permissions with ADB</string>
-    <string name="onboarding_setup_adb_subtitle">Allow Usage access on this phone, then run the copied adb command from your computer.</string>
+    <!-- Setup step -->
+    <string name="onboarding_setup_eyebrow">Setup</string>
+    <string name="onboarding_setup_title">Grant permissions</string>
+    <string name="onboarding_setup_subtitle">Secure settings can be granted on this phone with Shizuku or from a computer with ADB. Either one is enough.</string>
 
     <string name="onboarding_item_usage_title">Usage access</string>
     <string name="onboarding_item_usage_subtitle">Lets WardenPlus see when a watched app opens and closes.</string>
@@ -30,7 +20,7 @@
     <string name="onboarding_item_shizuku_title">Secure settings via Shizuku</string>
     <string name="onboarding_item_shizuku_ready_subtitle">Shizuku is running. Tap Authorize to run the one-time grant.</string>
     <string name="onboarding_item_shizuku_not_running_subtitle">Open Shizuku and start it with Wireless debugging, then come back.</string>
-    <string name="onboarding_item_shizuku_missing_subtitle">Install Shizuku to grant without a computer, or switch to the ADB path.</string>
+    <string name="onboarding_item_shizuku_missing_subtitle">Install Shizuku to grant without a computer, or use the ADB command below.</string>
     <string name="onboarding_item_shizuku_done_subtitle">WRITE_SECURE_SETTINGS is granted. Shizuku is no longer required for monitoring.</string>
     <string name="onboarding_item_shizuku_action_authorize">Authorize</string>
     <string name="onboarding_item_shizuku_action_open">Open Shizuku</string>
@@ -74,7 +64,9 @@
     <string name="onboarding_ready_title">WardenPlus is set up</string>
     <string name="onboarding_ready_subtitle">Start monitoring with one tap on the home screen whenever you are ready.</string>
     <string name="onboarding_ready_cta">Open WardenPlus</string>
-    <string name="onboarding_summary_method">Setup path</string>
+    <string name="onboarding_summary_method">Secure settings</string>
+    <string name="onboarding_summary_method_done">Granted</string>
+    <string name="onboarding_summary_method_pending">Use Shizuku or ADB</string>
     <string name="onboarding_summary_permissions">Core permissions</string>
     <string name="onboarding_summary_permissions_done">All required granted</string>
     <string name="onboarding_summary_permissions_pending">Finish in Setup</string>
