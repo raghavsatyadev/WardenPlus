@@ -27,7 +27,7 @@
     <!-- Day to day -->
     <string name="guide_daily_title">Day to day</string>
     <string name="guide_daily_open">Open your app from its WardenPlus shortcut or widget. Settings switch off first, then the app opens.</string>
-    <string name="guide_daily_monitor">With the background monitor on, you can also open it from its own icon. Settings switch off in about a second. It runs all the time, so it might drain the battery slightly.</string>
+    <string name="guide_daily_monitor">With the background monitor on, you can also open it from its own icon. Settings switch off in about a second. Not recommended: it checks more than once a second while the screen is on, which can drain the battery.</string>
     <string name="guide_daily_pause">Background monitor on, and need USB debugging in a watched app? Tap Pause first.</string>
     <string name="guide_daily_alert">If a setting can\'t be put back, WardenPlus alerts you, so you can turn it on yourself in Settings.</string>
 

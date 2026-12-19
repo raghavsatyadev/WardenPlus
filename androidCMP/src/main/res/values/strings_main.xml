@@ -15,7 +15,7 @@
     </plurals>
 
     <!-- Under the button that turns the background monitor on -->
-    <string name="main_monitor_battery_note">Optional. It runs all the time and might drain the battery slightly.</string>
+    <string name="main_monitor_battery_note">Not recommended. It checks more than once a second while the screen is on, which can drain the battery. Use a WardenPlus shortcut or widget instead.</string>
 
     <string name="main_status_paused_title">Paused until %1$s</string>
     <string name="main_status_paused_screen_off_title">Paused until screen off</string>
@@ -28,7 +28,7 @@
         <item quantity="one">Watching %1$d app</item>
         <item quantity="other">Watching %1$d apps</item>
     </plurals>
-    <string name="main_status_watching_desc">Settings switch off when one opens and come back when you leave. Running in the background might drain the battery slightly.</string>
+    <string name="main_status_watching_desc">Settings switch off when one opens and come back when you leave. This can drain the battery. To save it, turn this off and use WardenPlus shortcuts or widgets.</string>
 
     <string name="main_status_protecting_title">Protecting %1$s</string>
     <string name="main_status_protecting_desc">Settings stay off until you leave the app.</string>

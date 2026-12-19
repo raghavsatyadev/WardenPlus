@@ -58,7 +58,7 @@ Then, in the app:
 2. Exempt it from battery optimization.
 3. Allow notifications for status and failure alerts.
 4. Pick the apps to watch and what to switch off, then run **Test on this device**.
-5. Pin a shortcut or widget for those apps and open them from there. To protect them from their own icons too, tap **Turn on background monitor** (optional, might drain the battery slightly).
+5. Pin a shortcut or widget for those apps and open them from there. To protect them from their own icons too, tap **Turn on background monitor** (not recommended, it can drain the battery).
 
 ## What It Does
 
@@ -66,7 +66,7 @@ Some banking, payment, ID and trading apps refuse to run while Developer options
 
 - **Exact restore.** The previous state is saved before anything is switched off, so a crash or reboot mid-session is restored on the next start.
 - **Protected launch.** Some apps check the instant they open. A home screen shortcut or widget from WardenPlus switches the settings off first, then opens the app. Pin one app, or all of them as a group shortcut or a resizable, scrolling widget.
-- **Optional background monitor.** Turn it on to protect watched apps opened from their own icons too. It runs all the time, so it might drain the battery slightly. With it off, WardenPlus runs only while an app you opened through it is in use, and checks every 5 seconds whether it still is.
+- **Optional background monitor.** Turn it on to protect watched apps opened from their own icons too. We don't recommend it: it checks more than once a second while the screen is on, which can drain the battery. Shortcuts and widgets avoid that. With it off, WardenPlus runs only while an app you opened through it is in use, and checks every 5 seconds whether it still is.
 - **Hide apps.** With Shizuku, chosen apps can be hidden while a watched app is open.
 - **Pause** the background monitor for 15 minutes, an hour, or until the screen turns off. Pause 1 hour is one tap on the notification.
 - **Quick Settings tile** to turn the background monitor on or off.
