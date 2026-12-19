@@ -141,9 +141,9 @@ class ProtectedGroupWidgetProvider : AppWidgetProvider() {
                 Intent(context, ProtectedGroupWidgetProvider::class.java).setAction(ACTION_REFRESH),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            // Unique data per widget and per redraw: a new adapter always loads fresh tiles. Don't use
-            // notifyAppWidgetViewDataChanged for that. Newer Android answers it by writing the stored
-            // views back, which can undo the redraw and bring back tap intents a force stop cancelled.
+            // Unique data per widget and per redraw: a new adapter always loads fresh tiles. Don't go
+            // back to notifyAppWidgetViewDataChanged: with it, on the Android 18 beta, the widget kept
+            // its old colors and dead tap intents after a force stop.
             val adapter = Intent(context, ProtectedGroupWidgetService::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 .putExtra(EXTRA_REDRAW, redraw)
