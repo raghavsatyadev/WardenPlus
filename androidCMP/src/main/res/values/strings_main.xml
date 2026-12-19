@@ -8,11 +8,14 @@
     <string name="main_missing_targets">Pick at least one app to watch</string>
     <string name="main_missing_a11y">Choose accessibility services, or turn that protection off</string>
 
-    <string name="main_status_off_title">Monitor off</string>
+    <string name="main_status_off_title">Background monitor is off</string>
     <plurals name="main_status_ready">
-        <item quantity="one">Ready to watch %1$d app.</item>
-        <item quantity="other">Ready to watch %1$d apps.</item>
+        <item quantity="one">Your app is protected when you open it from a WardenPlus shortcut or widget. To protect it from its own icon too, turn on the background monitor.</item>
+        <item quantity="other">Your %1$d apps are protected when you open them from a WardenPlus shortcut or widget. To protect them from their own icons too, turn on the background monitor.</item>
     </plurals>
+
+    <!-- Under the button that turns the background monitor on -->
+    <string name="main_monitor_battery_note">Optional. It runs all the time and might drain the battery slightly.</string>
 
     <string name="main_status_paused_title">Paused until %1$s</string>
     <string name="main_status_paused_screen_off_title">Paused until screen off</string>
@@ -25,13 +28,13 @@
         <item quantity="one">Watching %1$d app</item>
         <item quantity="other">Watching %1$d apps</item>
     </plurals>
-    <string name="main_status_watching_desc">Settings switch off when one opens and come back when you leave.</string>
+    <string name="main_status_watching_desc">Settings switch off when one opens and come back when you leave. Running in the background might drain the battery slightly.</string>
 
     <string name="main_status_protecting_title">Protecting %1$s</string>
     <string name="main_status_protecting_desc">Settings stay off until you leave the app.</string>
 
-    <string name="main_action_start">Start monitor</string>
-    <string name="main_action_stop">Stop monitor</string>
+    <string name="main_action_start">Turn on background monitor</string>
+    <string name="main_action_stop">Turn off</string>
     <string name="main_action_pause">Pause</string>
     <string name="main_pause_15_min">15 minutes</string>
     <string name="main_pause_1_hour">1 hour</string>
@@ -108,8 +111,8 @@
     <string name="main_tab_apps">Apps</string>
     <string name="main_tab_rules">Rules</string>
     <string name="main_tab_activity">Activity</string>
-    <string name="main_orb_tap_to_start">Tap shield to start protection</string>
-    <string name="main_orb_tap_to_stop">Tap shield to stop protection</string>
+    <string name="main_orb_tap_to_start">Tap shield to turn on the background monitor</string>
+    <string name="main_orb_tap_to_stop">Tap shield to turn off the background monitor</string>
     <string name="main_orb_tap_to_resume">Tap shield to resume protection</string>
     <string name="main_orb_badge_active">PROTECTION ACTIVE</string>
     <string name="main_orb_badge_paused">PAUSED</string>

@@ -99,6 +99,7 @@ private val dailySection = GuideSection(
     R.string.guide_daily_title,
     items = listOf(
         R.string.guide_daily_open,
+        R.string.guide_daily_monitor,
         R.string.guide_daily_pause,
         R.string.guide_daily_alert,
     ),

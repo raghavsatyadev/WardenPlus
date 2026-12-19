@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
  * Quick Settings tile: shows the monitor state and toggles [AppConfig.monitorEnabled].
  *
  * It only observes [MonitorStatus] and the config while the tile is visible. The toggle writes the
- * config and starts/stops the service; if Android refuses to start a foreground service from here,
+ * config and starts the service; turned off, the service finishes any app it is protecting and stops
+ * itself. If Android refuses to start a foreground service from here,
  * it opens the app instead (whose onResume restarts the service when the monitor is enabled).
  */
 class WardenTileService : TileService() {
@@ -67,19 +68,17 @@ class WardenTileService : TileService() {
             return
         }
         val enable = !config.monitorEnabled
-        // Write config on a scope that outlives this call; it is tiny and the service reads config itself.
-        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+        // Write config on a scope that outlives this call. The write comes first: a service that
+        // started on the old value would find nothing to do and stop again.
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
             runCatching { s.setMonitorEnabled(enable) }
-        }
-        if (enable) {
+            if (!enable) return@launch
             try {
                 ForegroundMonitorService.start(applicationContext)
             } catch (e: Exception) {
                 // ForegroundServiceStartNotAllowedException (12+) or IllegalStateException.
                 openApp()
             }
-        } else {
-            ForegroundMonitorService.stop(applicationContext)
         }
     }
 

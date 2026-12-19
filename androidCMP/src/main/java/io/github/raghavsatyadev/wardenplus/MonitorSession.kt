@@ -28,10 +28,21 @@ internal class LaunchHold(val packageName: String, val since: Long, val untilEla
 internal class LaunchHolds {
     private val ref = AtomicReference<LaunchHold?>(null)
 
+    /**
+     * The app last opened through WardenPlus. Outlives the hold, so with the background monitor off
+     * the service still knows which app it was started for once that app is in front, and after a
+     * lock and unlock. Forgotten if the app never showed up.
+     */
+    val launched: String? get() = ref.get()?.packageName ?: lastLaunched
+
+    @Volatile private var lastLaunched: String? = null
+
     fun get(): LaunchHold? = ref.get()
 
-    fun start(pkg: String) =
+    fun start(pkg: String) {
+        lastLaunched = pkg
         ref.set(LaunchHold(pkg, System.currentTimeMillis(), SystemClock.elapsedRealtime() + LAUNCH_HOLD_MS))
+    }
 
     fun clear() = ref.set(null)
 
@@ -47,7 +58,7 @@ internal class LaunchHolds {
     fun resolve(current: String?): String? {
         val hold = ref.get() ?: return current
         if (SystemClock.elapsedRealtime() < hold.untilElapsed) return hold.packageName
-        ref.compareAndSet(hold, null)
+        if (ref.compareAndSet(hold, null)) lastLaunched = null
         return current
     }
 

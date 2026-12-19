@@ -57,6 +57,7 @@ class ProtectedGroupWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_REFRESH = "io.github.raghavsatyadev.wardenplus.action.REFRESH_GROUP_WIDGET"
+        private const val EXTRA_REDRAW = "redraw"
 
         /** One redraw at a time, so an older read of the watch list never lands after a newer one. */
         private val lock = Mutex()
@@ -89,25 +90,24 @@ class ProtectedGroupWidgetProvider : AppWidgetProvider() {
             lock.withLock {
                 val count = loadWatchedApps(context).size
                 for (id in ids) runCatching { manager.updateAppWidget(id, sized(context, manager, id, count)) }
-                @Suppress("DEPRECATION")
-                manager.notifyAppWidgetViewDataChanged(ids, R.id.group_grid)
             }
         }
 
         private fun sized(context: Context, manager: AppWidgetManager, id: Int, count: Int): RemoteViews {
+            val redraw = System.currentTimeMillis()
             val options = manager.getAppWidgetOptions(id)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val reportedSizes = reportedSizes(options)
                 if (reportedSizes.isNotEmpty()) {
                     val map = reportedSizes.associateWith { size ->
                         val layout = GroupWidgetLayout.forSize(size.width.toInt(), size.height.toInt(), count)
-                        views(context, id, count, layout)
+                        views(context, id, count, layout, redraw)
                     }
                     return RemoteViews(map)
                 }
             }
             val layout = GroupWidgetLayout.forWidget(context, manager, id, count)
-            return views(context, id, count, layout)
+            return views(context, id, count, layout, redraw)
         }
 
         private fun reportedSizes(options: Bundle): List<SizeF> {
@@ -121,7 +121,13 @@ class ProtectedGroupWidgetProvider : AppWidgetProvider() {
             return list.orEmpty().filter { it.width > 0f && it.height > 0f }
         }
 
-        private fun views(context: Context, id: Int, count: Int, layout: GroupWidgetLayout): RemoteViews {
+        private fun views(
+            context: Context,
+            id: Int,
+            count: Int,
+            layout: GroupWidgetLayout,
+            redraw: Long,
+        ): RemoteViews {
             val colors = GroupWidgetColors.current(context)
             val open = PendingIntent.getActivity(
                 context,
@@ -135,9 +141,12 @@ class ProtectedGroupWidgetProvider : AppWidgetProvider() {
                 Intent(context, ProtectedGroupWidgetProvider::class.java).setAction(ACTION_REFRESH),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            // Unique data, or the system would share one factory between all widgets.
+            // Unique data per widget and per redraw: a new adapter always loads fresh tiles. Don't use
+            // notifyAppWidgetViewDataChanged for that. Newer Android answers it by writing the stored
+            // views back, which can undo the redraw and bring back tap intents a force stop cancelled.
             val adapter = Intent(context, ProtectedGroupWidgetService::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(EXTRA_REDRAW, redraw)
             adapter.data = Uri.parse(adapter.toUri(Intent.URI_INTENT_SCHEME))
             return RemoteViews(context.packageName, layout.gridLayoutRes).apply {
                 setInt(android.R.id.background, "setBackgroundResource", colors.background)

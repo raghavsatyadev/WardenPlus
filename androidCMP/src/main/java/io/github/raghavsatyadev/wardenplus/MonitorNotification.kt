@@ -26,8 +26,11 @@ internal fun Context.appLabel(pkg: String): String = runCatching {
 
 // --- the monitor's ongoing notification ---
 
-/** [state] is null only for the very first notification, before config has loaded. */
-internal fun Context.buildMonitorNotification(state: MonitorState?, leaveDeadline: Long): Notification {
+/**
+ * [state] is null only for the very first notification, before config has loaded. Not [pausable] while
+ * the background monitor is off: there is nothing to pause after this one app.
+ */
+internal fun Context.buildMonitorNotification(state: MonitorState?, leaveDeadline: Long, pausable: Boolean): Notification {
     val open = PendingIntent.getActivity(
         this,
         0,
@@ -58,7 +61,7 @@ internal fun Context.buildMonitorNotification(state: MonitorState?, leaveDeadlin
         is MonitorState.Paused ->
             builder.addAction(actionFor(ForegroundMonitorService.ACTION_RESUME, R.string.engine_action_resume, ForegroundMonitorService.REQUEST_RESUME))
         is MonitorState.Watching, is MonitorState.Protecting ->
-            builder.addAction(actionFor(ForegroundMonitorService.ACTION_PAUSE, R.string.engine_action_pause, ForegroundMonitorService.REQUEST_PAUSE))
+            if (pausable) builder.addAction(actionFor(ForegroundMonitorService.ACTION_PAUSE, R.string.engine_action_pause, ForegroundMonitorService.REQUEST_PAUSE))
     }
     hideAction()?.let(builder::addAction)
     return builder.build()

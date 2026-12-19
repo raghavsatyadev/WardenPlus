@@ -336,8 +336,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMonitor(enabled: Boolean) = viewModelScope.launch {
         store.setMonitorEnabled(enabled)
-        val ctx = getApplication<Application>()
-        if (enabled) startMonitor(ctx) else ForegroundMonitorService.stop(ctx)
+        // Turned off, the service sees the new config, restores if it has to and stops itself.
+        if (enabled) startMonitor(getApplication())
     }
 
     fun pause(length: PauseLength) = viewModelScope.launch {

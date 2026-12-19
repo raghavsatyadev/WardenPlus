@@ -57,17 +57,19 @@ Then, in the app:
 1. Allow **Usage access**, so WardenPlus can tell which app is in front.
 2. Exempt it from battery optimization.
 3. Allow notifications for status and failure alerts.
-4. Pick the apps to watch and what to switch off, tap **Start monitor**, then **Test on this device**.
+4. Pick the apps to watch and what to switch off, then run **Test on this device**.
+5. Pin a shortcut or widget for those apps and open them from there. To protect them from their own icons too, tap **Turn on background monitor** (optional, might drain the battery slightly).
 
 ## What It Does
 
-Some banking, payment, ID and trading apps refuse to run while Developer options, USB debugging or an accessibility app is on. WardenPlus watches the app in front. When a watched app opens, it switches the chosen settings off for real; nothing is spoofed. About 15 seconds after you leave, or when the screen turns off, it puts back exactly what was there: the same accessibility services in the same order, and anything already off stays off.
+Some banking, payment, ID and trading apps refuse to run while Developer options, USB debugging or an accessibility app is on. Open a watched app from its WardenPlus shortcut or widget and it switches the chosen settings off for real, then opens the app; nothing is spoofed. About 15 to 20 seconds after you leave, or when the screen turns off, it puts back exactly what was there: the same accessibility services in the same order, and anything already off stays off.
 
 - **Exact restore.** The previous state is saved before anything is switched off, so a crash or reboot mid-session is restored on the next start.
 - **Protected launch.** Some apps check the instant they open. A home screen shortcut or widget from WardenPlus switches the settings off first, then opens the app. Pin one app, or all of them as a group shortcut or a resizable, scrolling widget.
+- **Optional background monitor.** Turn it on to protect watched apps opened from their own icons too. It runs all the time, so it might drain the battery slightly. With it off, WardenPlus runs only while an app you opened through it is in use, and checks every 5 seconds whether it still is.
 - **Hide apps.** With Shizuku, chosen apps can be hidden while a watched app is open.
-- **Pause** for 15 minutes, an hour, or until the screen turns off. Pause 1 hour is one tap on the notification.
-- **Quick Settings tile** to turn the monitor on or off.
+- **Pause** the background monitor for 15 minutes, an hour, or until the screen turns off. Pause 1 hour is one tap on the notification.
+- **Quick Settings tile** to turn the background monitor on or off.
 - **Self-test** that switches each setting off, checks it, and puts it back, so you know your phone cooperates.
 - **Activity log** of the last 20 sessions, including anything that failed.
 - **Dark and Light themes**, with a switch in the top bar.
@@ -76,7 +78,7 @@ It can't help with apps that also look for root or a modified system.
 
 ### Not working?
 
-1. The top card should say **Watching**. If it says **Monitor off**, tap **Start monitor**.
+1. Open the app from its WardenPlus shortcut or widget. Opening it from its own icon works only while the background monitor is on.
 2. The app must be listed under **Apps to watch**.
 3. Still complaining? The app checks the moment it opens. Add a Protected launch shortcut for it, force stop the app once, then always open it from that shortcut.
 4. Run **Test on this device** again after a big Android update.
@@ -91,8 +93,8 @@ The Play build has no internet access. The GitHub build uses the internet only t
 - `WRITE_SECURE_SETTINGS`: switches Developer options, debugging and accessibility services off and on. Granted once over adb or Shizuku.
 - `PACKAGE_USAGE_STATS`: tells which app is in front, without an accessibility service.
 - `QUERY_ALL_PACKAGES`: lists your apps in the picker.
-- `FOREGROUND_SERVICE`: keeps the monitor running, with a notification you can hide.
-- `RECEIVE_BOOT_COMPLETED`: restores settings and restarts the monitor after a reboot.
+- `FOREGROUND_SERVICE`: keeps WardenPlus running while a watched app is open, or all the time with the background monitor on, with a notification you can hide.
+- `RECEIVE_BOOT_COMPLETED`: restores settings and restarts the background monitor, if it was on, after a reboot.
 - `POST_NOTIFICATIONS`: status and failure alerts.
 - `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: asks not to be stopped by the battery manager.
 - `INTERNET` and `REQUEST_INSTALL_PACKAGES` (GitHub build only): update checks and installing updates.

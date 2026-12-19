@@ -1,4 +1,4 @@
-# Read-only core journeys. NEVER tap: Start monitor, Test on this device / Run test, Pause, any
+# Read-only core journeys. NEVER tap: Turn on background monitor, Test on this device / Run test, Pause, any
 # switch or checkbox, app rows in the picker, hidden-app actions, or Custom settings presets.
 # With the grant in place those change real device settings (USB debugging off would drop adb).
 # Works both on a clean non-root emulator (no Shizuku, "Finish setup") and on a configured phone.
@@ -20,7 +20,7 @@
     - {action: tap_text_optional, target: "Skip"}
     - {action: wait, value: "1.5"}
     - {action: assert_foreground}
-    - {action: wait_for_ui_text, value: "Finish setup|Monitor off|Watching|Protecting|Paused until"}
+    - {action: wait_for_ui_text, value: "Finish setup|Background monitor is off|Watching|Protecting|Paused until"}
     - {action: assert_ui_text, value: "Protect"}
     - {action: tap_text, target: "Rules"}
     - {action: wait, value: "1.5"}
@@ -39,7 +39,7 @@
     - {action: wait, value: "1.5"}
     - {action: press_back}
     - {action: wait, value: "1.5"}
-    - {action: assert_ui_text, value: "Finish setup|Monitor off|Watching|Protecting|Paused until"}
+    - {action: assert_ui_text, value: "Finish setup|Background monitor is off|Watching|Protecting|Paused until"}
     - {action: assert_ui_not_text, value: "Recent activity|What to switch off"}
     - {action: assert_foreground}
   visual_expectations:

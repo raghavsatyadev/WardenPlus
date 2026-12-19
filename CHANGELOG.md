@@ -10,10 +10,13 @@ All notable changes to WardenPlus are listed here. The format follows
 
 - Protected apps group shortcut: one home screen icon that lists every watched app and opens the one you tap with protection.
 - Protected apps widget: a resizable, scrolling grid of the watched apps.
+- Shortcuts and widgets work with the background monitor off. WardenPlus starts for that app, restores your settings after you leave, then stops.
 
 ### Changed
 
 - Apps to watch is a grid of app tiles. A tile's menu can open the app with protection, pin its shortcut or remove it.
+- The background monitor is optional, and the app says it might drain the battery slightly. It is needed only to protect apps opened from their own icons.
+- While a watched app is protected, WardenPlus checks every 5 seconds whether it is still in use, instead of every 750 ms. Settings come back about 15 to 20 seconds after you leave.
 
 ## [1.4.3] - 2026-12-15
 

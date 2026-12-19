@@ -78,8 +78,8 @@
     <string name="setup_tip_samsung_never_sleeping">Samsung: Settings > Battery > Background usage limits > Never sleeping apps, then add WardenPlus. Also check it isn\'t listed under Sleeping or Deep sleeping apps.</string>
     <string name="setup_tip_samsung_keep_open">Samsung: open Recents, tap WardenPlus\'s icon and choose Keep open, so Close all won\'t stop it.</string>
     <string name="setup_tip_lock_recents">Open Recents, long-press WardenPlus (or tap its menu) and choose Lock, so Clear all won\'t stop it.</string>
-    <string name="setup_tip_no_force_stop">Never force stop WardenPlus itself. If you do, open it once and it restarts the monitor.</string>
-    <string name="setup_tip_notifications">To hide the status notification, tap Hide on it and switch off its Monitor category. That only hides the notification, so don\'t tap Stop monitor. Keep Alerts on - that\'s how it tells you a setting didn\'t switch.</string>
+    <string name="setup_tip_no_force_stop">Never force stop WardenPlus itself. If you do, open it once so it can put your settings back and restart the background monitor if it was on.</string>
+    <string name="setup_tip_notifications">To hide the status notification, tap Hide on it and switch off its Monitor category. That only hides the notification, so leave the background monitor as it is. Keep Alerts on - that\'s how it tells you a setting didn\'t switch.</string>
     <string name="setup_tip_reinstall">Reinstalling WardenPlus removes the grant. Do that step again afterward.</string>
     <string name="setup_tips_open_battery">Open battery settings</string>
 

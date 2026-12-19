@@ -50,7 +50,7 @@ import io.github.raghavsatyadev.wardenplus.SessionRecord
 import java.util.Date
 
 
-/** Something the user still has to do before the monitor can start. */
+/** Something the user still has to do before WardenPlus can protect anything. */
 internal enum class MissingStep(@StringRes val labelRes: Int) {
     USAGE_ACCESS(R.string.main_missing_usage),
     ADB_PERMISSION(R.string.main_missing_adb),
@@ -368,7 +368,16 @@ private fun StatusActions(
                 )
             }
         StatusKind.Off ->
-            StatusButton(stringResource(R.string.main_action_start), full, onClick = onStart)
+            Column(full, horizontalAlignment = Alignment.CenterHorizontally) {
+                StatusButton(stringResource(R.string.main_action_start), full, onClick = onStart)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.main_monitor_battery_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         StatusKind.Paused ->
             StatusButton(stringResource(R.string.main_action_resume), full, onClick = onResume)
         StatusKind.Starting, StatusKind.Protecting ->

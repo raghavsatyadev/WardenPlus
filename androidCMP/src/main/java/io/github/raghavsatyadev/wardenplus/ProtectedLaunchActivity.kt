@@ -24,8 +24,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * It never writes settings itself. It asks [ForegroundMonitorService], which owns sessions,
  * snapshots and restore, so leaving the app restores exactly as usual. When WardenPlus can't protect
- * (not set up, monitor off, paused, app not watched) it says why and opens the app as its icon
- * would.
+ * (not set up, paused, app not watched) it says why and opens the app as its icon would. The background
+ * monitor doesn't have to be on: the service then runs for this app only.
  */
 // Not a splash screen: lint matches on "Launch" in the name. This shows nothing at all.
 @SuppressLint("CustomSplashScreen")
@@ -104,9 +104,8 @@ class ProtectedLaunchActivity : ComponentActivity() {
             return R.string.launch_timed_out
         }
         return when {
-            !cfg.monitorEnabled -> R.string.launch_monitor_off
             pkg !in cfg.targetPackages -> R.string.launch_not_watched
-            System.currentTimeMillis() < cfg.pausedUntil -> R.string.launch_paused
+            cfg.isPaused(System.currentTimeMillis()) -> R.string.launch_paused
             else -> null
         }
     }

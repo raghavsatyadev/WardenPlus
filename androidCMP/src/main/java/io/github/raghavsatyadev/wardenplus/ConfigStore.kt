@@ -46,6 +46,7 @@ data class AppConfig(
     /** custom Settings.Global / Secure / System overrides. */
     val manageCustomSettings: Boolean = false,
     val customSettings: List<CustomSettingRule> = emptyList(),
+    /** The optional background monitor. Off, only apps opened through WardenPlus are protected. */
     val monitorEnabled: Boolean = false,
     /**
      * Wall-clock millis until which the monitor is paused. 0 (or any past time) = not paused.
@@ -54,6 +55,9 @@ data class AppConfig(
     val pausedUntil: Long = 0L,
 ) {
     val pausedUntilScreenOff: Boolean get() = pausedUntil == PAUSE_UNTIL_SCREEN_OFF
+
+    /** A pause is a pause of the background monitor; one left over from before it was turned off is void. */
+    fun isPaused(now: Long): Boolean = monitorEnabled && now < pausedUntil
 
     /** Accessibility is managed only when its toggle is on and there is something to switch off. */
     val managesAccessibility: Boolean

@@ -18,7 +18,7 @@
     <string name="widget_config_open_warden">Open WardenPlus</string>
 
     <!-- From Apps to watch: placing a Protected launch shortcut from inside WardenPlus -->
-    <string name="shortcut_add_hint">App still complains? Open it from the home screen through WardenPlus, not from its own icon or Recents. If it is already open, force stop it once first.</string>
+    <string name="shortcut_add_hint">Apps opened from here are protected as they start, even with the background monitor off. If an app is already open, force stop it once first.</string>
     <string name="shortcut_add_choose_title">Add a shortcut for</string>
     <string name="shortcut_add_for_cd">Add %1$s shortcut</string>
     <string name="shortcut_add_cancel">Cancel</string>
@@ -39,7 +39,6 @@
     <string name="launch_not_installed">That app isn\'t installed anymore.</string>
     <string name="launch_cant_open">Can\'t open %1$s. It may be turned off in Settings.</string>
     <string name="launch_not_set_up">WardenPlus isn\'t set up yet. Opening %1$s as usual.</string>
-    <string name="launch_monitor_off">Monitor is off. Opening %1$s as usual.</string>
     <string name="launch_paused">WardenPlus is paused. Opening %1$s as usual.</string>
     <string name="launch_not_watched">%1$s isn\'t in Apps to watch. Opening it as usual.</string>
     <string name="launch_timed_out">Couldn\'t switch settings off in time. Opening %1$s anyway.</string>
