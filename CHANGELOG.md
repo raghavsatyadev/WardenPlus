@@ -18,6 +18,10 @@ All notable changes to WardenPlus are listed here. The format follows
 - The background monitor is optional, and the app warns that it can drain the battery and recommends shortcuts or widgets instead. It is needed only to protect apps opened from their own icons.
 - While a watched app is protected, WardenPlus checks every 5 seconds whether it is still in use, instead of every 750 ms. Settings come back about 15 to 20 seconds after you leave.
 
+### Removed
+
+- Desktop helper. Give the one-time permission with the adb command or with Shizuku on the phone.
+
 ## [1.4.3] - 2026-12-15
 
 First WardenPlus release.

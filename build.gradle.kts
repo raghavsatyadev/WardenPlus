@@ -19,7 +19,7 @@ val alignedComposeGroups =
   )
 
 // Scoped to Android: the app module aligns every configuration, the KMP module only its android*
-// configurations, so the desktop target keeps the Compose Multiplatform versions it expects.
+// configurations.
 fun Configuration.alignAndroidCompose() {
   resolutionStrategy.eachDependency {
     val alignRipple =

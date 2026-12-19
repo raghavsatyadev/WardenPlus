@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Onboarding completion and, on desktop, the chosen phone build, stored outside the engine's `AppConfig` so
- * completing or replaying onboarding never wakes the 24/7 monitor service.
+ * Onboarding completion, stored outside the engine's `AppConfig` so completing or replaying
+ * onboarding never wakes the monitor service.
  *
  * Read synchronously on launch so the first frame already routes to Onboarding or Home without
  * flashing.

@@ -46,8 +46,6 @@ Android lets an app change these settings only after a one-time permission grant
 adb shell pm grant io.github.raghavsatyadev.wardenplus android.permission.WRITE_SECURE_SETTINGS
 ```
 
-From source, `./gradlew :composeApp:run` opens a small desktop helper that finds the connected phone and runs the grant for you, or lets you copy the command.
-
 No computer? On Android 11+ the app can do the same grant through [Shizuku](https://shizuku.rikka.app/): install Shizuku, start it with Wireless debugging, then tap **Grant with Shizuku** in WardenPlus. You can uninstall Shizuku afterward.
 
 The grant survives reboots and updates and is lost only when you uninstall WardenPlus. Afterward you can turn USB debugging off again.
@@ -111,7 +109,7 @@ cd WardenPlus
 ```
 
 - `androidCMP`: the Android app, with the monitor engine and its screens.
-- `composeApp`: shared Compose Multiplatform shell (theme, Navigation 3, Settings) and the desktop helper (`./gradlew :composeApp:run`).
+- `composeApp`: shared Compose Multiplatform shell (theme, Navigation 3, Settings).
 - Builds: `DevDebug` (`.debug` id, "WardenPlus [D]"), `GitRelease` (GitHub Releases, self-updating) and `ProdRelease` (Google Play, no internet).
 - [Architecture](docs/ARCHITECTURE.md), [Releasing](docs/RELEASING.md), [Changelog](CHANGELOG.md), [Contributing](.github/CONTRIBUTING.md).
 

@@ -21,7 +21,7 @@ This document covers how that works and the invariants that keep it safe. For co
 
 All code lives in `io.github.raghavsatyadev.wardenplus` (engine) and `io.github.raghavsatyadev.wardenplus.ui` (Compose UI).
 
-The project is Compose Multiplatform. `androidCMP` is the Android app and holds the whole engine and its screens. `composeApp` is a shared KMP module (Android and desktop) with the app shell: the Dark/Light theme and its store, the Navigation 3 host (Home and Settings), the Settings screen, and the AppKit wiring for diagnostics and updates. The desktop target is a small helper that shows the one-time adb grant command.
+The project is Compose Multiplatform. `androidCMP` is the Android app and holds the whole engine and its screens. `composeApp` is a shared KMP module with the app shell: the Dark/Light theme and its store, the Navigation 3 host (Home and Settings), the Settings screen, and the AppKit wiring for diagnostics and updates.
 
 ```mermaid
 flowchart TB

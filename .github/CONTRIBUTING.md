@@ -14,7 +14,6 @@ Needs JDK 21 and the Android SDK.
 ```bash
 ./gradlew :androidCMP:assembleDevDebug    # debug APK (io.github.raghavsatyadev.wardenplus.debug)
 ./gradlew :androidCMP:installDevDebug     # install on a connected phone
-./gradlew :composeApp:run                 # desktop setup helper
 ```
 
 Then grant the one-time permission to the debug build:
