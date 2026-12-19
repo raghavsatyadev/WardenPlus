@@ -48,6 +48,7 @@
     - {action: wait, value: "1.5"}
     - {action: wait_for_ui_text, value: "Finish setup"}
     - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
     - {action: wait_for_ui_text, value: "Finish setup"}
     - {action: assert_ui_not_text, value: "Keep strict apps working"}
   visual_expectations:
@@ -85,6 +86,7 @@
     - {action: wait, value: "1.5"}
     - {action: wait_for_ui_text, value: "Finish setup"}
     - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
     - {action: wait_for_ui_text, value: "Finish setup"}
     - {action: assert_ui_not_text, value: "Keep strict apps working"}
   visual_expectations:

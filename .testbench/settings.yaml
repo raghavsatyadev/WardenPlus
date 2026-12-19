@@ -22,6 +22,7 @@
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Switch to dark theme"}
     - {action: relaunch}
+    - {action: tap_text_optional, target: "Not now"}
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Switch to dark theme"}
     - {action: tap_text, target: "Switch to dark theme"}
