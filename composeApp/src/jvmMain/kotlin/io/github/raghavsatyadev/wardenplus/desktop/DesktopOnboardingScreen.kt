@@ -13,10 +13,10 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFeature
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupItem
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingTask
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
@@ -143,48 +143,46 @@ private fun connectStep(
   state: DesktopOnboardingState,
   onGrant: () -> Unit,
   onCopyCommand: (String) -> Unit,
-): OnboardingStep.SetupStep {
+): OnboardingStep.TaskStep {
   val phone = state.phone
   val command = DesktopAdbHelper.commandFor(phone?.commandBuild ?: WardenBuild.RELEASE)
   val problem = phone?.problem
   val granted = phone?.allGranted == true
   val canGrant = phone != null && problem == null
-  return OnboardingStep.SetupStep(
+  return OnboardingStep.TaskStep(
     id = "desktop_connect",
     eyebrow = "One-time grant",
     title = "Connect the phone",
     subtitle =
       "On the phone, open Settings, About phone, and tap Build number seven times. Then turn on " +
         "USB debugging in Developer options and connect the cable.",
-    items =
+    required = false,
+    tasks =
       listOf(
-        OnboardingSetupItem(
+        OnboardingTask(
           id = "phone",
           title = "Phone with WardenPlus",
-          subtitle =
+          detail =
             if (canGrant) {
               "${phone.installed.joinToString(" and ") { it.label }} found on ${phone.serial}."
             } else {
-              "This page looks for the phone every few seconds."
+              "Looking for the phone."
             },
-          actionLabel = "Looking",
           status =
             when {
               canGrant -> OnboardingSetupStatus.Completed
               problem != null -> OnboardingSetupStatus.NeedsAttention(problem)
               else -> OnboardingSetupStatus.InProgress
             },
-          icon = OnboardingIcons.Shield,
-          onAction = {},
         ),
-        OnboardingSetupItem(
+        OnboardingTask(
           id = "grant",
           title = "Permission to change settings",
-          subtitle =
+          detail =
             when {
               granted -> "Granted. Continue the setup on the phone."
-              canGrant -> "Runs the command below on the connected phone."
-              else -> "Connect the phone, or run this command yourself."
+              canGrant -> "This button runs: $command"
+              else -> "Starts here once the phone is found. You can also run this yourself: $command"
             },
           actionLabel =
             when {
@@ -199,8 +197,6 @@ private fun connectStep(
               state.grantError != null -> OnboardingSetupStatus.NeedsAttention(state.grantError)
               else -> OnboardingSetupStatus.Pending
             },
-          helperHint = if (granted) null else command,
-          icon = OnboardingIcons.Check,
           onAction = { if (canGrant) onGrant() else onCopyCommand(command) },
         ),
       ),

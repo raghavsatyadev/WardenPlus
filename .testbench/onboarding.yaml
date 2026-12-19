@@ -41,7 +41,7 @@
     - {action: assert_ui_text, value: "Allow notifications"}
     - {action: tap_text, target: "Not now"}
     - {action: wait, value: "1.5"}
-    - {action: assert_ui_text, value: "Almost there"}
+    - {action: assert_ui_text, value: "Setup is not finished"}
     - {action: scroll_to_text, target: "None yet"}
     - {action: scroll_to_text, target: "Not done yet"}
     - {action: tap_text, target: "Open WardenPlus"}
@@ -55,7 +55,7 @@
     - "Each permission has its own page with a Not now button"
     - "The one-time grant page shows both the Shizuku and the adb way"
     - "Back returns from the apps page to the first screen"
-    - "The final screen says Almost there, lists what is missing and opens a home screen with a Finish setup card"
+    - "The final screen says Setup is not finished, lists what is missing and opens a home screen with a Finish setup card"
   forbidden_visuals:
     - "Blank white or black screen"
     - "App crash dialog ('keeps stopping' / ANR)"

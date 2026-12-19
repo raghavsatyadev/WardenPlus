@@ -5,13 +5,13 @@
     <string name="onboarding_features_title">Keep strict apps working</string>
     <string name="onboarding_features_subtitle">Some banking and work apps refuse to open while Developer options, USB debugging or an accessibility service is on.</string>
     <string name="onboarding_feature_switch_title">Switches settings off and back on</string>
-    <string name="onboarding_feature_switch_desc">Turns them off when an app you choose opens, and restores them when you leave it.</string>
+    <string name="onboarding_feature_switch_desc">Turns them off before an app you choose opens, and restores them when you leave it.</string>
     <string name="onboarding_feature_real_title">Changes the real settings</string>
     <string name="onboarding_feature_real_desc">Nothing is hidden or faked. Your earlier settings are saved first and put back, even after a crash.</string>
     <string name="onboarding_feature_hide_title">Can hide other apps</string>
     <string name="onboarding_feature_hide_desc">Optional, and needs Shizuku. Hidden apps come back when you leave.</string>
-    <string name="onboarding_feature_control_title">Start and stop from anywhere</string>
-    <string name="onboarding_feature_control_desc">Use the home screen, a Quick Settings tile or a widget.</string>
+    <string name="onboarding_feature_control_title">Open apps from a shortcut or widget</string>
+    <string name="onboarding_feature_control_desc">Settings switch off first, then the app opens. No background monitor is needed, so it saves battery.</string>
 
     <!-- Apps to watch -->
     <string name="onboarding_apps_eyebrow">Apps</string>
@@ -56,9 +56,11 @@
     <!-- Ready -->
     <string name="onboarding_ready_eyebrow">Setup</string>
     <string name="onboarding_ready_title">WardenPlus is ready</string>
-    <string name="onboarding_ready_subtitle">Tap Start on the home screen to begin watching.</string>
-    <string name="onboarding_unfinished_title">Almost there</string>
-    <string name="onboarding_unfinished_subtitle">WardenPlus can start once usage access and the one-time grant are done. The Setup card on the home screen has both.</string>
+    <string name="onboarding_ready_subtitle">Under Apps to watch, pin a shortcut or widget for each app and open it from there. The background monitor also covers the app\'s own icon, but it is not recommended because it can drain the battery.</string>
+    <string name="onboarding_no_apps_title">Choose an app to finish</string>
+    <string name="onboarding_no_apps_subtitle">Add it on the Protect tab, then pin a shortcut or widget for it.</string>
+    <string name="onboarding_unfinished_title">Setup is not finished</string>
+    <string name="onboarding_unfinished_subtitle">WardenPlus can switch settings once usage access and the one-time grant are done. The Setup card on the home screen has both.</string>
     <string name="onboarding_ready_cta">Open WardenPlus</string>
     <string name="onboarding_summary_apps">Watched apps</string>
     <string name="onboarding_summary_apps_none">None yet</string>

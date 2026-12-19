@@ -235,19 +235,33 @@ private fun readyStep(res: Resources, state: WardenOnboardingState): OnboardingS
     val setup = state.setup
     val missing = res.getString(R.string.onboarding_summary_missing)
     val off = res.getString(R.string.onboarding_summary_off)
-    fun row(label: Int, done: Boolean, otherwise: String) = OnboardingSummaryHighlight(
+    fun row(label: Int, done: Boolean, otherwise: String, optional: Boolean = false) = OnboardingSummaryHighlight(
         label = res.getString(label),
         value = if (done) res.getString(R.string.onboarding_summary_done) else otherwise,
-        icon = if (done) OnboardingIcons.Check else OnboardingIcons.Warning,
+        icon = when {
+            done -> OnboardingIcons.Check
+            optional -> null
+            else -> OnboardingIcons.Warning
+        },
     )
     val ready = setup.requiredComplete
     val apps = state.watchedAppCount
     return OnboardingStep.ReadyStep(
         id = "ready",
         eyebrow = res.getString(R.string.onboarding_ready_eyebrow),
-        title = res.getString(if (ready) R.string.onboarding_ready_title else R.string.onboarding_unfinished_title),
+        title = res.getString(
+            when {
+                !ready -> R.string.onboarding_unfinished_title
+                apps == 0 -> R.string.onboarding_no_apps_title
+                else -> R.string.onboarding_ready_title
+            },
+        ),
         subtitle = res.getString(
-            if (ready) R.string.onboarding_ready_subtitle else R.string.onboarding_unfinished_subtitle,
+            when {
+                !ready -> R.string.onboarding_unfinished_subtitle
+                apps == 0 -> R.string.onboarding_no_apps_subtitle
+                else -> R.string.onboarding_ready_subtitle
+            },
         ),
         summaryItems = listOf(
             OnboardingSummaryHighlight(
@@ -261,8 +275,8 @@ private fun readyStep(res: Resources, state: WardenOnboardingState): OnboardingS
             ),
             row(R.string.onboarding_summary_usage, setup.usageAccess, missing),
             row(R.string.onboarding_summary_grant, setup.writeSecureSettings, missing),
-            row(R.string.onboarding_summary_battery, setup.batteryUnrestricted, off),
-            row(R.string.onboarding_summary_notifications, setup.notificationsAllowed, off),
+            row(R.string.onboarding_summary_battery, setup.batteryUnrestricted, off, optional = true),
+            row(R.string.onboarding_summary_notifications, setup.notificationsAllowed, off, optional = true),
         ),
         primaryActionLabel = res.getString(R.string.onboarding_ready_cta),
     )
