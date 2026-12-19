@@ -191,13 +191,14 @@ object SettingsController {
 
     fun restoreSettingsOnly(context: Context, snap: Snapshot): Set<Protection> {
         val failures = EnumSet.noneOf(Protection::class.java)
-        snap.adbEnabled?.let {
-            if (!putGlobalInt(context, Settings.Global.ADB_ENABLED, it)) failures += Protection.USB_DEBUGGING
-        }
+        // Restore Developer options before USB/Wireless debugging so child toggles stick.
         snap.devEnabled?.let {
             if (!putGlobalInt(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, it)) {
                 failures += Protection.DEVELOPER_OPTIONS
             }
+        }
+        snap.adbEnabled?.let {
+            if (!putGlobalInt(context, Settings.Global.ADB_ENABLED, it)) failures += Protection.USB_DEBUGGING
         }
         snap.adbWifiEnabled?.let {
             if (readAdbWifiEnabled(context) != it && !putGlobalInt(context, ADB_WIFI_ENABLED, it)) {

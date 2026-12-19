@@ -75,6 +75,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val configRead = MutableStateFlow(false)
     private val recordsRead = MutableStateFlow(false)
+    private val customSettingsMutex = Mutex()
 
     val config = store.config
         .onEach { configRead.value = true }
@@ -321,15 +322,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setManageCustomSettings(v: Boolean) = viewModelScope.launch { store.setManageCustomSettings(v) }
 
     fun addCustomSetting(rule: CustomSettingRule) = viewModelScope.launch {
-        val current = store.config.first().customSettings
-        val updated = current.filterNot { it.id == rule.id } + rule
-        store.setCustomSettings(updated)
-        store.setManageCustomSettings(true)
+        customSettingsMutex.withLock {
+            val current = store.config.first().customSettings
+            val updated = current.filterNot { it.id == rule.id } + rule
+            store.setCustomSettings(updated)
+            store.setManageCustomSettings(true)
+        }
     }
 
     fun removeCustomSetting(id: String) = viewModelScope.launch {
-        val current = store.config.first().customSettings
-        store.setCustomSettings(current.filterNot { it.id == id })
+        customSettingsMutex.withLock {
+            val current = store.config.first().customSettings
+            store.setCustomSettings(current.filterNot { it.id == id })
+        }
     }
 
     // ---- monitor & activity ----

@@ -284,8 +284,7 @@ private fun TargetAppTile(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(2.dp)
-                        .size(28.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .clickable { menuOpen = true }
                         .clearAndSetSemantics {},

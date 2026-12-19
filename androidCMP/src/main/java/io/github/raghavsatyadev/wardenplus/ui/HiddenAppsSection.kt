@@ -160,7 +160,7 @@ fun HiddenAppsSection(
         }
         if (config.appHideMode == AppHideMode.DEEP_HIDE) {
             Text(
-                "Backs up APKs & hides apps from banking scans (like Jupiter) while keeping app data. Restores automatically.",
+                "Backs up APKs and hides apps from banking scans while keeping app data. Restores automatically. Keep Shizuku running to restore hidden apps.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -207,13 +207,13 @@ fun HiddenAppsSection(
         ) {
             OutlinedButton(
                 onClick = vm::manualHideSelectedApps,
-                enabled = !busy && config.hiddenPackages.isNotEmpty(),
+                enabled = !busy && shizukuReady && config.hiddenPackages.isNotEmpty(),
             ) {
                 Text(if (busy) "Working..." else "Hide now")
             }
             OutlinedButton(
                 onClick = vm::manualRestoreHiddenApps,
-                enabled = !busy && (pending.packages.isNotEmpty() || config.hiddenPackages.isNotEmpty()),
+                enabled = !busy && shizukuReady && (pending.packages.isNotEmpty() || config.hiddenPackages.isNotEmpty()),
             ) {
                 Text("Restore now")
             }

@@ -440,11 +440,15 @@ class ForegroundMonitorService : Service() {
         // pendingHidden for Recovery on next resume / Shizuku reconnect.
         stopping = true
         val snap = activeSnapshot
-        if (snap != null) {
-            runCatching { SettingsController.restoreSettingsOnly(applicationContext, snap) }
-            activeSnapshot = null
-            session = null
-            leaveDeadline = 0L
+        if (snap != null && pollMutex.tryLock()) {
+            try {
+                runCatching { SettingsController.restoreSettingsOnly(applicationContext, snap) }
+                activeSnapshot = null
+                session = null
+                leaveDeadline = 0L
+            } finally {
+                pollMutex.unlock()
+            }
         }
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { Shizuku.removeBinderReceivedListener(shizukuListener) }

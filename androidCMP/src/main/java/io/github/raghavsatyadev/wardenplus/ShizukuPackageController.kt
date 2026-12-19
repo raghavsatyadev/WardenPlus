@@ -244,18 +244,21 @@ object ShizukuPackageController {
     private fun parseResult(requested: Set<String>, rawError: String?): PackageOpResult {
         if (rawError.isNullOrBlank()) return PackageOpResult(requested, emptyMap())
         val failed = linkedMapOf<String, String>()
+        var hasUnparsedError = false
         for (line in rawError.lineSequence()) {
             val trimmed = line.trim()
             if (trimmed.isEmpty()) continue
             val sep = trimmed.indexOf(':')
-            if (sep > 0) {
-                val pkg = trimmed.substring(0, sep).trim()
-                val msg = trimmed.substring(sep + 1).trim()
-                failed[pkg] = msg
+            val pkg = if (sep > 0) trimmed.substring(0, sep).trim() else ""
+            if (pkg in requested) {
+                failed[pkg] = trimmed.substring(sep + 1).trim()
+            } else {
+                hasUnparsedError = true
             }
         }
-        if (failed.isEmpty()) {
-            return PackageOpResult(emptySet(), requested.associateWith { rawError.trim() })
+        if (failed.isEmpty() || hasUnparsedError) {
+            val fallbackMsg = rawError.trim()
+            return PackageOpResult(emptySet(), requested.associateWith { failed[it] ?: fallbackMsg })
         }
         return PackageOpResult(requested - failed.keys, failed)
     }
