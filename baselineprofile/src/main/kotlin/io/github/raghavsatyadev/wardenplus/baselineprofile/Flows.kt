@@ -23,7 +23,9 @@ val targetPackage: String
 fun MacrobenchmarkScope.startOnHome() {
   pressHome()
   startActivityAndWait()
-  if (tapIfShown(By.text("Skip"), 4_000)) tapIfShown(By.text("Not now"), 4_000)
+  // The guide shows on the first launch, the logs prompt on the one after it.
+  tapIfShown(By.text("Skip"), 4_000)
+  tapIfShown(By.text("Not now"), 4_000)
   check(device.wait(Until.hasObject(By.desc("More options")), 8_000)) { "Home never appeared" }
 }
 
