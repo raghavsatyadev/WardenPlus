@@ -21,7 +21,7 @@ This document covers how that works and the invariants that keep it safe. For co
 
 All code lives in `io.github.raghavsatyadev.wardenplus` (engine) and `io.github.raghavsatyadev.wardenplus.ui` (Compose UI).
 
-The project is Compose Multiplatform. `androidCMP` is the Android app and holds the whole engine and its screens. `composeApp` is a shared KMP module with the app shell: the Dark/Light theme and its store, the Navigation 3 host (Home and Settings), the Settings screen, and the AppKit wiring for diagnostics and updates.
+The project is Compose Multiplatform. `androidCMP` is the Android app and holds the whole engine and its screens. `composeApp` is a shared KMP module with the app shell: the Dark/Light theme and its store, the Navigation 3 host (Home and Settings), the Settings screen, and the AppKit wiring for diagnostics and updates. `baselineprofile` is a test module that walks the main screens to generate the baseline profile; the `baseline-profile` workflow runs it and commits the result.
 
 ```mermaid
 flowchart TB

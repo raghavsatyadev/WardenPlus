@@ -26,4 +26,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "WardenPlus"
 
-include(":composeApp", ":androidCMP")
+include(":composeApp", ":androidCMP", ":baselineprofile")

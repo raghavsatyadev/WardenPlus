@@ -4,6 +4,7 @@ plugins {
   alias(appkit.plugins.android.application)
   alias(appkit.plugins.compose.multiplatform)
   alias(appkit.plugins.compose.compiler)
+  alias(appkit.plugins.baselineprofile)
 }
 
 kotlin {
@@ -129,6 +130,15 @@ androidComponents {
   }
 }
 
+// Generated on demand by :androidCMP:generateBaselineProfile (the baseline-profile workflow commits
+// the result to src/main/generated/baselineProfiles), never during a normal build.
+baselineProfile {
+  automaticGenerationDuringBuild = false
+  saveInSrc = true
+  mergeIntoMain = true
+  dexLayoutOptimization = true
+}
+
 // Refuse to package a release without the release key, rather than emitting an unsigned APK that
 // could be published by mistake. DevDebug is unaffected.
 tasks
@@ -159,6 +169,9 @@ dependencies {
   implementation(appkit.androidx.compose.foundation)
   implementation(appkit.compose.material3)
   implementation(appkit.androidx.datastore.preferences)
+  // Installs the baseline profile on sideloaded builds; Play does it by itself.
+  implementation(appkit.androidx.profileinstaller)
+  "baselineProfile"(projects.baselineprofile)
   // Optional no-computer grant and app hiding, through the Shizuku app.
   implementation(libs.shizuku.api)
   implementation(libs.shizuku.provider)
