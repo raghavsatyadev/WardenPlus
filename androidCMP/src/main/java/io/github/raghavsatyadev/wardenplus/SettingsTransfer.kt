@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.wardenplus
 
+import android.content.Context
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.shell.ThemeModeStore
 import kotlinx.coroutines.flow.first
@@ -20,7 +21,11 @@ import org.json.JSONObject
  * Import is a patch: only the fields present change; a field with the wrong type is rejected and
  * the rest still apply.
  */
-class SettingsTransfer(private val store: ConfigStore, private val theme: ThemeModeStore) {
+class SettingsTransfer(
+    private val context: Context,
+    private val store: ConfigStore,
+    private val theme: ThemeModeStore,
+) {
 
     suspend fun exportJson(): String {
         val c = store.config.first()
@@ -67,45 +72,56 @@ class SettingsTransfer(private val store: ConfigStore, private val theme: ThemeM
             val ignored = mutableListOf<String>()
             for (key in patch.keys()) {
                 val value = patch.get(key)
-                val ok = runCatching { apply(key, value) }.getOrElse { false }
-                when {
-                    key !in KNOWN -> ignored += key
-                    ok -> applied += key
-                    else -> rejected += "$key: wrong type or value"
+                if (key !in KNOWN) {
+                    ignored += key
+                    continue
                 }
+                val err = runCatching { apply(key, value) }.getOrElse { "wrong type or value" }
+                if (err == null) applied += key
+                else rejected += "$key: $err"
             }
             result(applied, rejected, ignored)
         }
     }
 
-    /** Applies one field; false when the value doesn't fit. */
-    private suspend fun apply(key: String, value: Any): Boolean {
+    /** Applies one field; returns null on success or a rejection reason. */
+    private suspend fun apply(key: String, value: Any): String? {
         when (key) {
             THEME -> {
-                val raw = value as? String ?: return false
-                theme.set(AppThemeMode.entries.firstOrNull { it.toStorage() == raw } ?: return false)
+                val raw = value as? String ?: return "wrong type or value"
+                val mode = AppThemeMode.entries.firstOrNull { it.toStorage() == raw } ?: return "wrong type or value"
+                theme.set(mode)
             }
-            TARGETS -> store.setTargets(strings(value) ?: return false)
-            MANAGE_USB -> store.setManageUsb(value as? Boolean ?: return false)
-            MANAGE_WIRELESS -> store.setManageWireless(value as? Boolean ?: return false)
-            MANAGE_DEV -> store.setManageDev(value as? Boolean ?: return false)
-            MANAGE_A11Y -> store.setManageA11y(value as? Boolean ?: return false)
-            A11Y_ALL -> store.setAccessibilityAll(value as? Boolean ?: return false)
+            TARGETS -> store.setTargets(strings(value) ?: return "wrong type or value")
+            MANAGE_USB -> store.setManageUsb(value as? Boolean ?: return "wrong type or value")
+            MANAGE_WIRELESS -> store.setManageWireless(value as? Boolean ?: return "wrong type or value")
+            MANAGE_DEV -> store.setManageDev(value as? Boolean ?: return "wrong type or value")
+            MANAGE_A11Y -> store.setManageA11y(value as? Boolean ?: return "wrong type or value")
+            A11Y_ALL -> store.setAccessibilityAll(value as? Boolean ?: return "wrong type or value")
             A11Y_COMPONENTS -> {
-                val wanted = strings(value) ?: return false
+                val wanted = strings(value) ?: return "wrong type or value"
                 val current = store.config.first().accessibilityComponents
                 (current - wanted).forEach { store.setAccessibilityComponent(it, selected = false) }
                 (wanted - current).forEach { store.setAccessibilityComponent(it, selected = true) }
             }
-            MANAGE_HIDDEN -> store.setManageHiddenApps(value as? Boolean ?: return false)
-            HIDDEN_PACKAGES -> store.setHiddenPackages(strings(value) ?: return false)
-            APP_HIDE_MODE -> {
-                val name = value as? String ?: return false
-                store.setAppHideMode(AppHideMode.entries.firstOrNull { it.name == name } ?: return false)
+            MANAGE_HIDDEN -> store.setManageHiddenApps(value as? Boolean ?: return "wrong type or value")
+            HIDDEN_PACKAGES -> {
+                val wanted = strings(value) ?: return "wrong type or value"
+                val blocked = ShizukuPackageController.protectedPackages(context)
+                val refused = wanted.filter { it in blocked }
+                if (refused.isNotEmpty()) {
+                    return "essential apps cannot be hidden (${refused.sorted().joinToString(", ")})"
+                }
+                store.setHiddenPackages(wanted)
             }
-            else -> return false
+            APP_HIDE_MODE -> {
+                val name = value as? String ?: return "wrong type or value"
+                val mode = AppHideMode.entries.firstOrNull { it.name == name } ?: return "wrong type or value"
+                store.setAppHideMode(mode)
+            }
+            else -> return "wrong type or value"
         }
-        return true
+        return null
     }
 
     private fun strings(value: Any): Set<String>? {

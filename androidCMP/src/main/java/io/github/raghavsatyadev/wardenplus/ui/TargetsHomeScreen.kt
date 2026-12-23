@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -190,7 +191,7 @@ internal fun ChooseHomeScreenAppDialog(
     icons: TargetsIconCache,
     onClosed: (picked: String?) -> Unit,
 ) {
-    var picked by remember { mutableStateOf<String?>(null) }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
     AnimatedDialog(onDismissRequest = { onClosed(picked) }) { dismiss ->
         val title = stringResource(R.string.shortcut_add_choose_title)
         Column(

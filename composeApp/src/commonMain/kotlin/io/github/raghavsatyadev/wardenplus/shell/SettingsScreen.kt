@@ -30,6 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
@@ -151,8 +157,36 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+          val sourceText = stringResource(Res.string.shell_source)
+          val linkColor = MaterialTheme.colorScheme.primary
+          val linkAnnotated =
+            remember(sourceText, linkColor) {
+              buildAnnotatedString {
+                val urlDisplay = "github.com/raghavsatyadev/WardenPlus"
+                val idx = sourceText.indexOf(urlDisplay)
+                val linkStyle =
+                  TextLinkStyles(
+                    style =
+                      SpanStyle(
+                        color = linkColor,
+                        textDecoration = TextDecoration.Underline,
+                      )
+                  )
+                if (idx >= 0) {
+                  append(sourceText.substring(0, idx))
+                  withLink(LinkAnnotation.Url("https://$urlDisplay", linkStyle)) {
+                    append(urlDisplay)
+                  }
+                  append(sourceText.substring(idx + urlDisplay.length))
+                } else {
+                  withLink(LinkAnnotation.Url("https://$urlDisplay", linkStyle)) {
+                    append(sourceText)
+                  }
+                }
+              }
+            }
           Text(
-            stringResource(Res.string.shell_source),
+            text = linkAnnotated,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

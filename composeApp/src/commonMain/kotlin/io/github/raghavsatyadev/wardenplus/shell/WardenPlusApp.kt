@@ -1,6 +1,10 @@
 package io.github.raghavsatyadev.wardenplus.shell
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
@@ -15,6 +19,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -65,6 +72,32 @@ class ShellController(
 val LocalShellController =
   staticCompositionLocalOf<ShellController> { error("No ShellController: wrap in WardenPlusApp") }
 
+private val ShellRouteBackStackSaver: Saver<SnapshotStateList<ShellRoute>, List<String>> =
+  Saver(
+    save = { stack ->
+      stack.map { route ->
+        when (route) {
+          ShellRoute.Onboarding -> "onboarding"
+          ShellRoute.Home -> "home"
+          ShellRoute.Settings -> "settings"
+        }
+      }
+    },
+    restore = { saved ->
+      val routes =
+        saved.map { key ->
+          when (key) {
+            "onboarding" -> ShellRoute.Onboarding
+            "settings" -> ShellRoute.Settings
+            else -> ShellRoute.Home
+          }
+        }
+      mutableStateListOf<ShellRoute>().apply {
+        if (routes.isEmpty()) add(ShellRoute.Home) else addAll(routes)
+      }
+    },
+  )
+
 /**
  * Root of the app: theme, the Nav3 back stack (Home, Settings), the update dialog and AppKit's
  * diagnostics host. [home] is the platform's home screen; it puts [ShellTopBarActions] at the end
@@ -78,6 +111,7 @@ fun WardenPlusApp(
   themeStore: ThemeModeStore,
   updates: AppUpdates,
   onboardingStore: OnboardingStore? = null,
+  reducedMotion: Boolean = false,
   onboarding: (@Composable (onComplete: (OnboardingAnswers) -> Unit, onSkip: () -> Unit) -> Unit)? =
     null,
   home: @Composable () -> Unit,
@@ -86,7 +120,7 @@ fun WardenPlusApp(
   val startInOnboarding =
     onboarding != null && onboardingStore != null && !onboardingStore.completed.value
   val backStack =
-    remember {
+    rememberSaveable(saver = ShellRouteBackStackSaver) {
       mutableStateListOf<ShellRoute>(
         if (startInOnboarding) ShellRoute.Onboarding else ShellRoute.Home
       )
@@ -168,12 +202,18 @@ fun WardenPlusApp(
               )
             val backEventState = rememberNavigationEventState(sceneState)
             NavigationBackHandler(sceneState, backEventState, onBackCompleted = ::back)
+            val instantTransform: () -> ContentTransform = {
+              EnterTransition.None togetherWith ExitTransition.None
+            }
             NavDisplay(
               sceneState = sceneState,
               navigationEventState = backEventState,
-              transitionSpec = NavTransitions.push(),
-              popTransitionSpec = NavTransitions.pop(),
-              predictivePopTransitionSpec = NavTransitions.predictivePop(),
+              transitionSpec =
+                if (reducedMotion) ({ instantTransform() }) else NavTransitions.push(),
+              popTransitionSpec =
+                if (reducedMotion) ({ instantTransform() }) else NavTransitions.pop(),
+              predictivePopTransitionSpec =
+                if (reducedMotion) ({ _ -> instantTransform() }) else NavTransitions.predictivePop(),
             )
           }
         }

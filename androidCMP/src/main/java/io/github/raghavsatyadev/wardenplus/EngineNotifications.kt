@@ -24,6 +24,7 @@ object EngineNotifications {
     const val ID_ALERT_DISABLE = 2
     const val ID_ALERT_RESTORE = 3
     const val ID_ALERT_RESET = 4
+    const val ID_ALERT_CORRUPT = 5
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -116,6 +117,13 @@ object EngineNotifications {
         ID_ALERT_RESET,
         context.getString(R.string.engine_alert_reset_title),
         context.getString(R.string.engine_alert_reset_text),
+    )
+
+    fun postCorruptDataAlert(context: Context) = postAlert(
+        context,
+        ID_ALERT_CORRUPT,
+        context.getString(R.string.engine_alert_corrupt_title),
+        context.getString(R.string.engine_alert_corrupt_text),
     )
 
     // --- toast ---

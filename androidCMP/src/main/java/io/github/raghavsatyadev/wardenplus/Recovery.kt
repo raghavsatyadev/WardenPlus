@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.wardenplus
 
 import android.content.Context
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -12,10 +13,15 @@ import kotlinx.coroutines.withContext
  * to call repeatedly. Never touches manually hidden apps (`manual = true`).
  */
 object Recovery {
+    private val corruptAlerted = AtomicBoolean(false)
+
     suspend fun reportConfigReset(context: Context, store: ConfigStore) {
         if (!EngineNotifications.canAlert(context)) return
         if (runCatching { store.consumeResetMarker() }.getOrDefault(false)) {
             EngineNotifications.postConfigResetAlert(context.applicationContext)
+        }
+        if (runCatching { store.hasCorruptState() }.getOrDefault(false) && corruptAlerted.compareAndSet(false, true)) {
+            EngineNotifications.postCorruptDataAlert(context.applicationContext)
         }
     }
 
@@ -34,7 +40,8 @@ object Recovery {
         withContext(Dispatchers.Default) {
             SettingsController.lock.withLock {
                 if (MonitorStatus.state.value is MonitorState.Protecting) return@withLock false
-                if (store.snapshot.first().active) return@withLock false
+                val snap = store.snapshot.first()
+                if (snap.active && !snap.hiddenPackages.isNullOrEmpty()) return@withLock false
                 val autoMap = store.pendingHidden.first().autoPackages
                 if (autoMap.isEmpty()) return@withLock false
                 val app = context.applicationContext
@@ -61,12 +68,22 @@ object Recovery {
                 if (!snapshot.active) return@withLock false
                 val app = context.applicationContext
                 withContext(NonCancellable + Dispatchers.IO) {
-                    val failed = runCatching { SettingsController.restoreAsync(app, snapshot, store) }
-                        .getOrElse { SettingsController.managedIn(snapshot) }
-                    store.clearSnapshot()
-                    runCatching { ActivityLog(app).recordLeave(failed, recovered = true) }
-                    MonitorStatus.reportRecovery(failed)
-                    if (failed.isNotEmpty()) EngineNotifications.postRestoreAlert(app, failed)
+                    val outcome = runCatching { SettingsController.restoreAsyncDetailed(app, snapshot, store) }
+                        .getOrElse { RestoreOutcome(SettingsController.managedIn(snapshot)) }
+                    val remaining = snapshot.retainFailed(outcome.failed, outcome.failedCustom)
+                    if (remaining != null) {
+                        store.saveSnapshot(remaining)
+                    } else {
+                        store.clearSnapshot()
+                    }
+                    runCatching { ActivityLog(app).recordLeave(outcome.failed, recovered = true) }
+                    MonitorStatus.reportRecovery(outcome.failed)
+                    if (outcome.failed.isNotEmpty()) {
+                        EngineNotifications.postRestoreAlert(app, outcome.failed)
+                    } else {
+                        EngineNotifications.cancelRestoreAlert(app)
+                        Protection.entries.forEach { MonitorStatus.clearRestoreFailure(it) }
+                    }
                 }
                 true
             }

@@ -1,18 +1,26 @@
 package io.github.raghavsatyadev.wardenplus
 
 import android.Manifest
-import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.EnumSet
+
+/** Detailed result of a restore pass, including which individual custom keys failed. */
+data class RestoreOutcome(
+    val failed: Set<Protection>,
+    val failedCustom: Map<String, String?> = emptyMap(),
+)
 
 /**
  * Owns all writes to secure/global/system settings and coordinates Shizuku app hiding
@@ -27,6 +35,17 @@ object SettingsController {
     private const val ADBD_STOP_TIMEOUT_MS = 1_000L
     private const val ADBD_POLL_MS = 50L
 
+    internal sealed interface IntRead {
+        data class Value(val value: Int) : IntRead
+        data object Unset : IntRead
+        data object Unreadable : IntRead
+    }
+
+    internal sealed interface StringRead {
+        data class Value(val value: String?) : StringRead
+        data object Unreadable : StringRead
+    }
+
     val hasWirelessDebugging: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
@@ -36,28 +55,49 @@ object SettingsController {
 
     // --- reads ---
 
-    fun readAdbEnabled(context: Context): Int =
-        Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0)
-
-    fun readAdbWifiEnabled(context: Context): Int =
-        if (hasWirelessDebugging) Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, 0) else 0
-
-    fun readDevEnabled(context: Context): Int =
-        Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0)
-
-    fun readA11yServices(context: Context): String =
-        Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
-
-    fun readA11yEnabled(context: Context): Int =
-        Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0)
-
-    fun readCustomSetting(context: Context, table: SettingTable, key: String): String? = runCatching {
+    internal fun readInt(context: Context, table: SettingTable, key: String): IntRead = try {
         val cr = context.contentResolver
-        when (table) {
+        val v = when (table) {
+            SettingTable.GLOBAL -> Settings.Global.getInt(cr, key, MISSING)
+            SettingTable.SECURE -> Settings.Secure.getInt(cr, key, MISSING)
+        }
+        if (v == MISSING) IntRead.Unset else IntRead.Value(v)
+    } catch (_: Exception) {
+        IntRead.Unreadable
+    }
+
+    internal fun readString(context: Context, table: SettingTable, key: String): StringRead = try {
+        val cr = context.contentResolver
+        val value = when (table) {
             SettingTable.GLOBAL -> Settings.Global.getString(cr, key)
             SettingTable.SECURE -> Settings.Secure.getString(cr, key)
         }
-    }.getOrNull()
+        StringRead.Value(value)
+    } catch (_: Exception) {
+        StringRead.Unreadable
+    }
+
+    fun readAdbEnabled(context: Context): Int =
+        (readInt(context, SettingTable.GLOBAL, Settings.Global.ADB_ENABLED) as? IntRead.Value)?.value ?: 0
+
+    fun readAdbWifiEnabled(context: Context): Int =
+        if (hasWirelessDebugging) {
+            (readInt(context, SettingTable.GLOBAL, ADB_WIFI_ENABLED) as? IntRead.Value)?.value ?: 0
+        } else {
+            0
+        }
+
+    fun readDevEnabled(context: Context): Int =
+        (readInt(context, SettingTable.GLOBAL, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) as? IntRead.Value)?.value ?: 0
+
+    fun readA11yServices(context: Context): String =
+        (readString(context, SettingTable.SECURE, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) as? StringRead.Value)?.value ?: ""
+
+    fun readA11yEnabled(context: Context): Int =
+        (readInt(context, SettingTable.SECURE, Settings.Secure.ACCESSIBILITY_ENABLED) as? IntRead.Value)?.value ?: 0
+
+    fun readCustomSetting(context: Context, table: SettingTable, key: String): String? =
+        (readString(context, table, key) as? StringRead.Value)?.value
 
     // --- config / snapshot helpers ---
 
@@ -84,26 +124,35 @@ object SettingsController {
     }
 
     fun capture(context: Context, cfg: AppConfig): Snapshot {
-        val manageA11y = cfg.managesAccessibility
+        val a11y = if (cfg.managesAccessibility) AccessibilitySettingsController.capture(context, cfg) else null
         val customOriginals = if (cfg.managesCustomSettings) {
-            cfg.customSettings.associate { rule ->
-                rule.id to readCustomSetting(context, rule.table, rule.key)
-            }
+            buildMap {
+                for (rule in cfg.customSettings) {
+                    if (CustomSettingPresets.isReservedKey(rule.key)) continue
+                    val read = readString(context, rule.table, rule.key)
+                    if (read is StringRead.Value && read.value != rule.valueOnLaunch) {
+                        put(rule.id, read.value)
+                    }
+                }
+            }.takeIf { it.isNotEmpty() }
         } else {
             null
         }
         return Snapshot(
             active = true,
-            adbEnabled = if (cfg.manageUsbDebugging) readAdbEnabled(context) else null,
-            adbWifiEnabled = if (cfg.manageWirelessDebugging && hasWirelessDebugging) readAdbWifiEnabled(context) else null,
-            devEnabled = if (cfg.manageDevOptions) readDevEnabled(context) else null,
-            a11yServices = if (manageA11y) readA11yServices(context) else null,
-            a11yEnabled = if (manageA11y) readA11yEnabled(context) else null,
+            adbEnabled = if (cfg.manageUsbDebugging) captureDebuggingInt(context, Settings.Global.ADB_ENABLED) else null,
+            adbWifiEnabled = if (cfg.manageWirelessDebugging && hasWirelessDebugging) captureDebuggingInt(context, ADB_WIFI_ENABLED) else null,
+            devEnabled = if (cfg.manageDevOptions) captureDebuggingInt(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) else null,
+            a11yServices = a11y?.first,
+            a11yEnabled = a11y?.second,
             hiddenPackages = if (cfg.managesHiddenApps) cfg.hiddenPackages else null,
             appHideMode = if (cfg.managesHiddenApps) cfg.appHideMode else null,
             customSettingsOriginals = customOriginals,
         )
     }
+
+    private fun captureDebuggingInt(context: Context, key: String): Int? =
+        (readInt(context, SettingTable.GLOBAL, key) as? IntRead.Value)?.value?.takeIf { it != 0 }
 
     // --- per-protection operations ---
 
@@ -112,22 +161,34 @@ object SettingsController {
             Protection.USB_DEBUGGING -> readAdbEnabled(context) == 0
             Protection.WIRELESS_DEBUGGING -> readAdbWifiEnabled(context) == 0
             Protection.DEVELOPER_OPTIONS -> readDevEnabled(context) == 0
-            Protection.ACCESSIBILITY -> isA11yDisabled(readA11yServices(context), cfg)
-            Protection.CUSTOM_SETTINGS -> cfg.customSettings.all { r ->
-                readCustomSetting(context, r.table, r.key) == r.valueOnLaunch
+            Protection.ACCESSIBILITY -> {
+                val read = readString(context, SettingTable.SECURE, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+                read is StringRead.Value && AccessibilitySettingsController.isDisabled(read.value ?: "", cfg)
             }
+            Protection.CUSTOM_SETTINGS -> cfg.customSettings
+                .filterNot { CustomSettingPresets.isReservedKey(it.key) }
+                .all { r -> readString(context, r.table, r.key) == StringRead.Value(r.valueOnLaunch) }
             Protection.HIDDEN_APPS -> false
         }
     } catch (e: Exception) {
         false
     }
 
-    fun disableSetting(context: Context, protection: Protection, cfg: AppConfig): Boolean = when (protection) {
-        Protection.USB_DEBUGGING -> putGlobalInt(context, Settings.Global.ADB_ENABLED, 0)
-        Protection.WIRELESS_DEBUGGING -> disableWirelessDebugging(context)
-        Protection.DEVELOPER_OPTIONS -> putGlobalInt(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0)
-        Protection.ACCESSIBILITY -> disableA11y(context, cfg)
-        Protection.CUSTOM_SETTINGS -> applyCustomSettings(context, cfg.customSettings)
+    fun disableSetting(
+        context: Context,
+        protection: Protection,
+        cfg: AppConfig,
+        snapshot: Snapshot,
+    ): Boolean = when (protection) {
+        Protection.USB_DEBUGGING -> disableDebuggingInt(context, Settings.Global.ADB_ENABLED, snapshot.adbEnabled)
+        Protection.WIRELESS_DEBUGGING -> disableDebuggingInt(context, ADB_WIFI_ENABLED, snapshot.adbWifiEnabled)
+        Protection.DEVELOPER_OPTIONS -> disableDebuggingInt(
+            context,
+            Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+            snapshot.devEnabled,
+        )
+        Protection.ACCESSIBILITY -> AccessibilitySettingsController.disable(context, cfg)
+        Protection.CUSTOM_SETTINGS -> applyCustomSettings(context, cfg.customSettings, snapshot.customSettingsOriginals)
         Protection.HIDDEN_APPS -> true
     }
 
@@ -141,23 +202,41 @@ object SettingsController {
         context: Context,
         cfg: AppConfig,
         store: ConfigStore,
+        snapshot: Snapshot,
     ): Set<Protection> {
         val failures = EnumSet.noneOf(Protection::class.java)
         if (cfg.managesHiddenApps) {
             val existingPending = store.pendingHidden.first().entries
-            // Don't re-hide packages that are already manually hidden; only hide new auto-session packages.
-            val toHide = cfg.hiddenPackages.filterNot { it in existingPending }.toSet()
+            val blocked = ShizukuPackageController.protectedPackages(context)
+            // Never hide watched apps (B3), essential system apps (B11), already-pending apps (B10),
+            // or apps already disabled/uninstalled by the user (B9).
+            val candidates = cfg.hiddenPackages - cfg.targetPackages - existingPending.keys
+            val refused = candidates.filter { it in blocked }
+            if (refused.isNotEmpty()) failures += Protection.HIDDEN_APPS
+            val toHide = (candidates - blocked)
+                .filter { ShizukuPackageController.isPackageActiveForHide(context, it, cfg.appHideMode) }
+                .toSet()
             if (toHide.isNotEmpty()) {
-                val result = ShizukuPackageController.hidePackages(context, toHide, cfg.appHideMode)
-                if (result.succeeded.isNotEmpty()) {
-                    store.addPendingHidden(result.succeeded, cfg.appHideMode, manual = false)
+                // Persist BEFORE hiding so a crash or mid-call error never strands an untracked app (B1).
+                store.addPendingHidden(toHide, cfg.appHideMode, manual = false)
+                val result = withContext(NonCancellable) {
+                    ShizukuPackageController.hidePackages(context, toHide, cfg.appHideMode)
+                }
+                if (result.failed.isNotEmpty()) {
+                    val stillVisible = result.failed.keys
+                        .filter { ShizukuPackageController.isPackageStillVisible(context, it, cfg.appHideMode) }
+                        .toSet()
+                    if (stillVisible.isNotEmpty()) {
+                        withContext(NonCancellable) { store.removePendingHidden(stillVisible) }
+                    }
                 }
                 if (!result.allSucceeded) failures += Protection.HIDDEN_APPS
+                currentCoroutineContext().ensureActive()
             }
         }
         for (protection in managed(cfg)) {
             if (protection == Protection.HIDDEN_APPS) continue
-            if (!disableSetting(context, protection, cfg)) failures += protection
+            if (!disableSetting(context, protection, cfg, snapshot)) failures += protection
         }
         return failures
     }
@@ -172,9 +251,16 @@ object SettingsController {
         context: Context,
         snap: Snapshot,
         store: ConfigStore,
-    ): Set<Protection> {
+    ): Set<Protection> = restoreAsyncDetailed(context, snap, store).failed
+
+    suspend fun restoreAsyncDetailed(
+        context: Context,
+        snap: Snapshot,
+        store: ConfigStore,
+    ): RestoreOutcome {
+        val settingsOutcome = restoreSettingsDetailed(context, snap)
         val failures = EnumSet.noneOf(Protection::class.java)
-        failures += restoreSettingsOnly(context, snap)
+        failures += settingsOutcome.failed
         val hidden = snap.hiddenPackages
         if (!hidden.isNullOrEmpty()) {
             val autoMap = store.pendingHidden.first().autoPackages.filterKeys { it in hidden }
@@ -186,40 +272,73 @@ object SettingsController {
                 if (!result.allSucceeded) failures += Protection.HIDDEN_APPS
             }
         }
-        return failures
+        return RestoreOutcome(failures, settingsOutcome.failedCustom)
     }
 
-    fun restoreSettingsOnly(context: Context, snap: Snapshot): Set<Protection> {
+    fun restoreSettingsOnly(context: Context, snap: Snapshot): Set<Protection> =
+        restoreSettingsDetailed(context, snap).failed
+
+    fun restoreSettingsDetailed(context: Context, snap: Snapshot): RestoreOutcome {
         val failures = EnumSet.noneOf(Protection::class.java)
         // Restore Developer options before USB/Wireless debugging so child toggles stick.
         snap.devEnabled?.let {
-            if (!putGlobalInt(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, it)) {
+            if (!restoreDebuggingInt(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, it)) {
                 failures += Protection.DEVELOPER_OPTIONS
             }
         }
         snap.adbEnabled?.let {
-            if (!putGlobalInt(context, Settings.Global.ADB_ENABLED, it)) failures += Protection.USB_DEBUGGING
+            if (!restoreDebuggingInt(context, Settings.Global.ADB_ENABLED, it)) {
+                failures += Protection.USB_DEBUGGING
+            }
         }
         snap.adbWifiEnabled?.let {
-            if (readAdbWifiEnabled(context) != it && !putGlobalInt(context, ADB_WIFI_ENABLED, it)) {
+            if (!restoreDebuggingInt(context, ADB_WIFI_ENABLED, it)) {
                 failures += Protection.WIRELESS_DEBUGGING
             }
         }
-        if (snap.a11yServices != null && !restoreA11y(context, snap.a11yServices, snap.a11yEnabled ?: 0)) {
+        if (
+            snap.a11yServices != null &&
+            !AccessibilitySettingsController.restore(context, snap.a11yServices, snap.a11yEnabled ?: 0)
+        ) {
             failures += Protection.ACCESSIBILITY
         }
-        snap.customSettingsOriginals?.let { originals ->
-            if (!restoreCustomSettings(context, originals)) {
-                failures += Protection.CUSTOM_SETTINGS
-            }
+        val failedCustom = snap.customSettingsOriginals?.let { originals ->
+            restoreCustomSettings(context, originals)
+        }.orEmpty()
+        if (failedCustom.isNotEmpty()) {
+            failures += Protection.CUSTOM_SETTINGS
         }
-        return failures
+        return RestoreOutcome(failures, failedCustom)
     }
 
     // --- debugging ---
 
-    private fun disableWirelessDebugging(context: Context): Boolean =
-        readAdbWifiEnabled(context) == 0 || putGlobalInt(context, ADB_WIFI_ENABLED, 0)
+    private fun disableDebuggingInt(context: Context, key: String, captured: Int?): Boolean =
+        when (val cur = readInt(context, SettingTable.GLOBAL, key)) {
+            IntRead.Unreadable -> false
+            IntRead.Unset -> true
+            is IntRead.Value -> when {
+                cur.value == 0 -> true
+                // Never write 0 over a value the snapshot did not capture (e.g. turned on during a slow hide).
+                captured == null || captured == 0 -> false
+                else -> putGlobalInt(context, key, 0)
+            }
+        }
+
+    private fun restoreDebuggingInt(context: Context, key: String, original: Int): Boolean {
+        // Old snapshots with 0 (e.g. from fake-0 reads on Android 17+) must never write 0 on restore.
+        if (original == 0) return true
+        val verifyReadBack = !mayFakeZeroReadBack(key)
+        return when (val cur = readInt(context, SettingTable.GLOBAL, key)) {
+            IntRead.Unreadable -> false
+            is IntRead.Value -> cur.value == original || putGlobalInt(context, key, original, verifyReadBack)
+            IntRead.Unset -> putGlobalInt(context, key, original, verifyReadBack)
+        }
+    }
+
+    private fun mayFakeZeroReadBack(key: String): Boolean =
+        Build.VERSION.SDK_INT >= 37 &&
+            (key == Settings.Global.ADB_ENABLED || key == Settings.Global.DEVELOPMENT_SETTINGS_ENABLED)
 
     suspend fun awaitAdbDaemonStopped(context: Context, timeoutMs: Long = ADBD_STOP_TIMEOUT_MS) {
         if (readAdbEnabled(context) != 0 || readAdbWifiEnabled(context) != 0) return
@@ -241,25 +360,46 @@ object SettingsController {
 
     // --- custom settings ---
 
-    private fun applyCustomSettings(context: Context, rules: List<CustomSettingRule>): Boolean {
+    private fun applyCustomSettings(
+        context: Context,
+        rules: List<CustomSettingRule>,
+        capturedOriginals: Map<String, String?>?,
+    ): Boolean {
         if (rules.isEmpty()) return true
         var allOk = true
         for (r in rules) {
-            if (!putSettingString(context, r.table, r.key, r.valueOnLaunch)) allOk = false
+            if (CustomSettingPresets.isReservedKey(r.key)) continue
+            when (val cur = readString(context, r.table, r.key)) {
+                StringRead.Unreadable -> allOk = false
+                is StringRead.Value -> {
+                    if (cur.value != r.valueOnLaunch) {
+                        if (capturedOriginals == null || r.id !in capturedOriginals) {
+                            allOk = false
+                        } else if (!putSettingString(context, r.table, r.key, r.valueOnLaunch)) {
+                            allOk = false
+                        }
+                    }
+                }
+            }
         }
         return allOk
     }
 
-    private fun restoreCustomSettings(context: Context, originals: Map<String, String?>): Boolean {
-        var allOk = true
+    private fun restoreCustomSettings(context: Context, originals: Map<String, String?>): Map<String, String?> {
+        val failed = linkedMapOf<String, String?>()
         for ((id, originalValue) in originals) {
             val sep = id.indexOf(':')
             if (sep <= 0) continue
             val table = runCatching { SettingTable.valueOf(id.substring(0, sep)) }.getOrNull() ?: continue
             val key = id.substring(sep + 1)
-            if (!putSettingString(context, table, key, originalValue)) allOk = false
+            if (CustomSettingPresets.isReservedKey(key)) continue
+            val ok = when (val cur = readString(context, table, key)) {
+                StringRead.Unreadable -> false
+                is StringRead.Value -> cur.value == originalValue || putSettingString(context, table, key, originalValue)
+            }
+            if (!ok) failed[id] = originalValue
         }
-        return allOk
+        return failed
     }
 
     private fun putSettingString(context: Context, table: SettingTable, key: String, value: String?): Boolean = try {
@@ -268,80 +408,34 @@ object SettingsController {
             SettingTable.GLOBAL -> Settings.Global.putString(cr, key, value)
             SettingTable.SECURE -> Settings.Secure.putString(cr, key, value)
         }
-        if (!ok) false
-        else if (value == null) readCustomSetting(context, table, key) == null
-        else readCustomSetting(context, table, key) == value
+        ok && readString(context, table, key) == StringRead.Value(value)
     } catch (e: Exception) {
         false
     }
-
-    // --- accessibility ---
-
-    private fun a11yTargets(cfg: AppConfig): Set<ComponentName>? =
-        if (cfg.accessibilityAll) null
-        else cfg.accessibilityComponents.mapNotNull(ComponentName::unflattenFromString).toSet()
-
-    private fun isA11yDisabled(list: String, cfg: AppConfig): Boolean {
-        val targets = a11yTargets(cfg) ?: return list.split(':').none { it.isNotBlank() }
-        return targets.none { containsComponent(list, it) }
-    }
-
-    private fun disableA11y(context: Context, cfg: AppConfig): Boolean {
-        val targets = a11yTargets(cfg)
-        if (targets != null && targets.isEmpty()) return false
-        val remaining = if (targets == null) {
-            emptyList()
-        } else {
-            readA11yServices(context)
-                .split(':')
-                .filter { it.isNotBlank() }
-                .filter { entry ->
-                    val cn = ComponentName.unflattenFromString(entry)
-                    cn == null || cn !in targets
-                }
-        }
-        var ok = putSecureString(
-            context,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-            remaining.joinToString(":"),
-        ) && isA11yDisabled(readA11yServices(context), cfg)
-        if (remaining.isEmpty()) {
-            ok = ok && putSecureInt(context, Settings.Secure.ACCESSIBILITY_ENABLED, 0)
-        }
-        return ok
-    }
-
-    private fun restoreA11y(context: Context, services: String, enabled: Int): Boolean {
-        val wrote = putSecureString(context, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, services) &&
-            putSecureInt(context, Settings.Secure.ACCESSIBILITY_ENABLED, enabled)
-        return wrote && entries(readA11yServices(context)) == entries(services)
-    }
-
-    private fun entries(list: String): Set<String> = list.split(':')
-        .filter { it.isNotBlank() }
-        .map { ComponentName.unflattenFromString(it)?.flattenToString() ?: it }
-        .toSet()
-
-    private fun containsComponent(list: String, target: ComponentName): Boolean =
-        list.split(':').any { it.isNotBlank() && ComponentName.unflattenFromString(it) == target }
 
     // --- verified writes ---
 
-    private fun putGlobalInt(context: Context, key: String, value: Int): Boolean = try {
+    private fun putGlobalInt(
+        context: Context,
+        key: String,
+        value: Int,
+        verifyReadBack: Boolean = true,
+    ): Boolean = try {
         val cr = context.contentResolver
-        Settings.Global.putInt(cr, key, value) && Settings.Global.getInt(cr, key, MISSING) == value
+        Settings.Global.putInt(cr, key, value) &&
+            (!verifyReadBack || Settings.Global.getInt(cr, key, MISSING) == value)
     } catch (e: Exception) {
         false
     }
 
-    private fun putSecureInt(context: Context, key: String, value: Int): Boolean = try {
+    internal fun putSecureInt(context: Context, key: String, value: Int): Boolean = try {
         val cr = context.contentResolver
         Settings.Secure.putInt(cr, key, value) && Settings.Secure.getInt(cr, key, MISSING) == value
     } catch (e: Exception) {
         false
     }
 
-    private fun putSecureString(context: Context, key: String, value: String): Boolean = try {
+    internal fun putSecureString(context: Context, key: String, value: String): Boolean = try {
         Settings.Secure.putString(context.contentResolver, key, value)
     } catch (e: Exception) {
         false

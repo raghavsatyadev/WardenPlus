@@ -37,6 +37,8 @@
     <string name="engine_alert_restore_title">Couldn\'t restore settings</string>
     <string name="engine_alert_reset_title">WardenPlus\'s settings were reset</string>
     <string name="engine_alert_reset_text">Its saved settings were damaged, so WardenPlus started fresh. If a watched app was open, check USB and wireless debugging, Developer options and accessibility, and turn back on anything you need. Then pick your apps again.</string>
+    <string name="engine_alert_corrupt_title">Saved restore data was damaged</string>
+    <string name="engine_alert_corrupt_text">Some saved restore data could not be read. Check your hidden apps and custom settings to make sure everything is back to normal.</string>
     <string name="engine_alert_restore_text">Couldn\'t restore %1$s - turn it back on in Settings</string>
 
     <!-- Quick Settings tile -->

@@ -1,5 +1,7 @@
 package io.github.raghavsatyadev.wardenplus.ui
 
+import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -25,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,11 +71,18 @@ fun ProtectionsSection(
     val services by vm.a11yServices.collectAsStateWithLifecycle()
     val selfTest by vm.selfTest.collectAsStateWithLifecycle()
 
+    val debuggingOffTextRes = if (Build.VERSION.SDK_INT >= 37) {
+        R.string.main_protection_off_or_hidden
+    } else {
+        R.string.main_protection_off
+    }
+
     SectionCard(stringResource(R.string.main_protections_title), modifier) {
         ToggleRow(
             label = stringResource(Protection.USB_DEBUGGING.labelRes),
             checked = config.manageUsbDebugging,
             deviceOn = values?.usbOn,
+            offTextRes = debuggingOffTextRes,
             onChange = vm::setManageUsb,
         )
         if (SettingsController.hasWirelessDebugging) {
@@ -80,6 +90,7 @@ fun ProtectionsSection(
                 label = stringResource(Protection.WIRELESS_DEBUGGING.labelRes),
                 checked = config.manageWirelessDebugging,
                 deviceOn = values?.wirelessOn,
+                offTextRes = debuggingOffTextRes,
                 onChange = vm::setManageWireless,
             )
         }
@@ -87,11 +98,12 @@ fun ProtectionsSection(
             label = stringResource(Protection.DEVELOPER_OPTIONS.labelRes),
             checked = config.manageDevOptions,
             deviceOn = values?.devOn,
+            offTextRes = debuggingOffTextRes,
             onChange = vm::setManageDev,
         )
         if ((config.manageWirelessDebugging || config.manageDevOptions) && config.managesHiddenApps) {
             Text(
-                "Note on Samsung One UI: turning off Wireless debugging or Developer options stops Wireless-ADB Shizuku until restarted. For auto-restoring hidden apps without restarting Shizuku, start Shizuku over USB or use manual Hide/Restore below.",
+                stringResource(R.string.main_samsung_shizuku_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier.padding(bottom = 6.dp),
@@ -191,6 +203,7 @@ private fun ToggleRow(
     label: String,
     checked: Boolean,
     deviceOn: Boolean?,
+    @StringRes offTextRes: Int = R.string.main_protection_off,
     onChange: (Boolean) -> Unit,
 ) {
     Row(
@@ -209,7 +222,7 @@ private fun ToggleRow(
             val subtitle = when {
                 !checked -> R.string.main_protection_unmanaged
                 deviceOn == true -> R.string.main_protection_on
-                deviceOn == false -> R.string.main_protection_off
+                deviceOn == false -> offTextRes
                 else -> null
             }
             val enter = motionTween<Float>()
@@ -289,21 +302,36 @@ private fun ServicePickerDialog(
                         onChange = onAllChange,
                     )
                     HorizontalDivider()
-                    services.orEmpty().forEach { svc ->
-                        ServiceOption(
-                            label = svc.label,
-                            checked = all || svc.id in config.accessibilityComponents,
-                            enabled = !all,
-                        ) { onServiceChange(svc.id, it) }
-                        HorizontalDivider()
-                    }
-                    missing.forEach { id ->
-                        ServiceOption(
-                            label = serviceName(id, services),
-                            checked = all || id in config.accessibilityComponents,
-                            enabled = !all,
-                        ) { onServiceChange(id, it) }
-                        HorizontalDivider()
+                    if (services == null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                            Text(
+                                stringResource(R.string.main_a11y_loading),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        services.forEach { svc ->
+                            ServiceOption(
+                                label = svc.label,
+                                checked = all || svc.id in config.accessibilityComponents,
+                                enabled = !all,
+                            ) { onServiceChange(svc.id, it) }
+                            HorizontalDivider()
+                        }
+                        missing.forEach { id ->
+                            ServiceOption(
+                                label = serviceName(id, services),
+                                checked = all || id in config.accessibilityComponents,
+                                enabled = !all,
+                            ) { onServiceChange(id, it) }
+                            HorizontalDivider()
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))

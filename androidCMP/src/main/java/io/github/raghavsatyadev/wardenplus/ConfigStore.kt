@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** Present only in a file that replaced a corrupt one; see [ConfigStore.consumeResetMarker]. */
@@ -69,7 +70,7 @@ data class AppConfig(
 
     /** Custom settings are managed only when enabled and at least one rule exists. */
     val managesCustomSettings: Boolean
-        get() = manageCustomSettings && customSettings.isNotEmpty()
+        get() = manageCustomSettings && customSettings.any { !CustomSettingPresets.isReservedKey(it.key) }
 }
 
 /** Sentinel for [AppConfig.pausedUntil]: compares as "far future", so it reads as paused everywhere. */
@@ -100,7 +101,58 @@ data class Snapshot(
     val hiddenPackages: Set<String>? = null,
     val appHideMode: AppHideMode? = null,
     val customSettingsOriginals: Map<String, String?>? = null,
-)
+) {
+    /**
+     * Returns a snapshot holding only the settings that failed to restore, or null if all
+     * settings restored cleanly. Hidden apps stay tracked in `pendingHidden`.
+     */
+    fun retainFailed(
+        failed: Set<Protection>,
+        failedCustom: Map<String, String?>? = null,
+    ): Snapshot? {
+        val keepAdb = Protection.USB_DEBUGGING in failed && adbEnabled != null
+        val keepWifi = Protection.WIRELESS_DEBUGGING in failed && adbWifiEnabled != null
+        val keepDev = Protection.DEVELOPER_OPTIONS in failed && devEnabled != null
+        val keepA11y = Protection.ACCESSIBILITY in failed && a11yServices != null
+        val keepCustom = if (Protection.CUSTOM_SETTINGS in failed) {
+            (failedCustom ?: customSettingsOriginals)?.takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+        if (!keepAdb && !keepWifi && !keepDev && !keepA11y && keepCustom == null) return null
+        return Snapshot(
+            active = true,
+            adbEnabled = if (keepAdb) adbEnabled else null,
+            adbWifiEnabled = if (keepWifi) adbWifiEnabled else null,
+            devEnabled = if (keepDev) devEnabled else null,
+            a11yServices = if (keepA11y) a11yServices else null,
+            a11yEnabled = if (keepA11y) a11yEnabled else null,
+            hiddenPackages = null,
+            appHideMode = null,
+            customSettingsOriginals = keepCustom,
+        )
+    }
+
+    /**
+     * Preserves any original values from an earlier failed restore ([older]) so starting a new
+     * session never overwrites true originals with already-disabled values.
+     */
+    fun mergeOriginalsFrom(older: Snapshot): Snapshot {
+        val mergedCustom = when {
+            customSettingsOriginals == null -> older.customSettingsOriginals
+            older.customSettingsOriginals == null -> customSettingsOriginals
+            else -> customSettingsOriginals + older.customSettingsOriginals
+        }
+        return copy(
+            adbEnabled = older.adbEnabled ?: adbEnabled,
+            adbWifiEnabled = older.adbWifiEnabled ?: adbWifiEnabled,
+            devEnabled = older.devEnabled ?: devEnabled,
+            a11yServices = older.a11yServices ?: a11yServices,
+            a11yEnabled = if (older.a11yServices != null) older.a11yEnabled else a11yEnabled,
+            customSettingsOriginals = mergedCustom,
+        )
+    }
+}
 
 /** Packages currently hidden/frozen, each with its exact mode and whether it was manual. */
 data class PendingHiddenState(
@@ -235,12 +287,27 @@ class ConfigStore(private val context: Context) {
     }
     suspend fun setAppHideMode(mode: AppHideMode) = edit { it[Keys.APP_HIDE_MODE] = mode.code }
 
+    /** Returns true if any persisted JSON blob (pendingHidden or custom originals) is malformed. */
+    suspend fun hasCorruptState(): Boolean {
+        val p = context.dataStore.data.first()
+        val rawPending = p[Keys.PENDING_HIDDEN_JSON]
+        if (!rawPending.isNullOrBlank() && PendingHiddenCodec.decodeOrNull(rawPending) == null) {
+            return true
+        }
+        val hasCustom = p[Keys.SNAP_HAS_CUSTOM] == true
+        val rawCustom = p[Keys.SNAP_CUSTOM_ORIGINALS]
+        if (hasCustom && !rawCustom.isNullOrBlank() && CustomSettingPresets.decodeOriginals(rawCustom) == null) {
+            return true
+        }
+        return false
+    }
+
     /** Merges newly hidden packages into the persisted map without clobbering existing entries. */
     suspend fun addPendingHidden(packages: Set<String>, mode: AppHideMode, manual: Boolean) = edit { p ->
         if (packages.isEmpty()) return@edit
         val current = PendingHiddenCodec.decode(p[Keys.PENDING_HIDDEN_JSON]).toMutableMap()
         for (pkg in packages) {
-            current[pkg] = PendingHiddenEntry(mode = mode, manual = manual)
+            current.putIfAbsent(pkg, PendingHiddenEntry(mode = mode, manual = manual))
         }
         p[Keys.PENDING_HIDDEN_JSON] = PendingHiddenCodec.encode(current)
     }

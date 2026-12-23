@@ -11,11 +11,14 @@ import io.github.raghavsatyadev.wardenplus.ActivityLog
 import io.github.raghavsatyadev.wardenplus.AppConfig
 import io.github.raghavsatyadev.wardenplus.AppHideMode
 import io.github.raghavsatyadev.wardenplus.ConfigStore
+import io.github.raghavsatyadev.wardenplus.CustomSettingPresets
 import io.github.raghavsatyadev.wardenplus.CustomSettingRule
 import io.github.raghavsatyadev.wardenplus.ForegroundMonitorService
 import io.github.raghavsatyadev.wardenplus.MonitorStatus
 import io.github.raghavsatyadev.wardenplus.PauseLength
 import io.github.raghavsatyadev.wardenplus.PendingHiddenState
+import io.github.raghavsatyadev.wardenplus.Protection
+import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.Recovery
 import io.github.raghavsatyadev.wardenplus.SelfTest
 import io.github.raghavsatyadev.wardenplus.SelfTestResult
@@ -24,9 +27,11 @@ import io.github.raghavsatyadev.wardenplus.SettingsController
 import io.github.raghavsatyadev.wardenplus.ShizukuGrant
 import io.github.raghavsatyadev.wardenplus.ShizukuPackageController
 import io.github.raghavsatyadev.wardenplus.ShizukuStatus
+import io.github.raghavsatyadev.wardenplus.WardenPlusApplication
 import rikka.shizuku.Shizuku
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -151,12 +156,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun reconcileOnResume() = viewModelScope.launch {
         val ctx = getApplication<Application>()
         _shizukuStatus.value = ShizukuGrant.status(ctx)
-        if (isMonitorRunning(ctx)) {
-            Recovery.restorePendingHidden(ctx, store)
-            return@launch
-        }
         Recovery.restorePending(ctx, store)
-        if (store.config.first().monitorEnabled) startMonitor(ctx)
+        if (!isMonitorRunning(ctx) && store.config.first().monitorEnabled) startMonitor(ctx)
     }
 
     private fun startMonitor(ctx: Context) {
@@ -178,10 +179,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun requestShizukuPermission() {
+        val ctx = getApplication<Application>()
         if (!ShizukuGrant.requestPermission()) {
-            _hideOpMessage.value = "Start Shizuku first, then tap Authorize Shizuku."
+            _hideOpMessage.value = ctx.getString(R.string.hidden_apps_start_shizuku_first)
         }
-        _shizukuStatus.value = ShizukuGrant.status(getApplication())
+        _shizukuStatus.value = ShizukuGrant.status(ctx)
     }
 
     private suspend fun refreshDeviceValues() = withContext(Dispatchers.IO) {
@@ -238,78 +240,131 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun autoDetectRemoteApps() = viewModelScope.launch(Dispatchers.IO) {
         val ctx = getApplication<Application>()
-        val found = ShizukuPackageController.detectRemoteAccessApps(ctx)
-        if (found.isEmpty()) {
-            _hideOpMessage.value = "No TeamViewer / AnyDesk / remote-access apps detected."
-        } else {
-            val current = store.config.first().hiddenPackages
-            store.setHiddenPackages(current + found)
-            store.setManageHiddenApps(true)
-            _hideOpMessage.value = "Selected ${found.size} remote-access app(s)."
-        }
-    }
-
-    fun manualHideSelectedApps() = viewModelScope.launch(Dispatchers.IO) {
-        if (_hideOpBusy.value) return@launch
-        val ctx = getApplication<Application>()
         val cfg = store.config.first()
-        if (cfg.hiddenPackages.isEmpty()) {
-            _hideOpMessage.value = "Pick at least one app to hide first."
-            return@launch
-        }
-        _hideOpBusy.value = true
-        try {
-            SettingsController.lock.withLock {
-                val result = ShizukuPackageController.hidePackages(ctx, cfg.hiddenPackages, cfg.appHideMode)
-                if (result.succeeded.isNotEmpty()) {
-                    store.addPendingHidden(result.succeeded, cfg.appHideMode, manual = true)
-                }
-                _hideOpMessage.value = when {
-                    result.shizukuUnavailable -> "Shizuku is not running or not permitted."
-                    result.allSucceeded -> "Hidden ${result.succeeded.size} app(s)."
-                    else -> "Hidden ${result.succeeded.size}, failed ${result.failed.size}: ${result.failed.values.firstOrNull().orEmpty()}"
-                }
-            }
-        } finally {
-            _shizukuStatus.value = ShizukuGrant.status(ctx)
-            _hideOpBusy.value = false
+        val found = ShizukuPackageController.detectRemoteAccessApps(ctx) - cfg.targetPackages
+        if (found.isEmpty()) {
+            _hideOpMessage.value = ctx.getString(R.string.hidden_apps_detect_none)
+        } else {
+            store.setHiddenPackages(cfg.hiddenPackages + found)
+            store.setManageHiddenApps(true)
+            _hideOpMessage.value = ctx.resources.getQuantityString(
+                R.plurals.hidden_apps_detect_found,
+                found.size,
+                found.size,
+            )
         }
     }
 
-    fun manualRestoreHiddenApps() = viewModelScope.launch(Dispatchers.IO) {
-        if (_hideOpBusy.value) return@launch
-        val ctx = getApplication<Application>()
+    fun manualHideSelectedApps() {
+        if (_hideOpBusy.value) return
         _hideOpBusy.value = true
-        try {
-            SettingsController.lock.withLock {
-                val pending = store.pendingHidden.first()
+        val ctx = getApplication<Application>()
+        // Run on appScope so leaving the screen cannot cancel a hide midway (B1).
+        WardenPlusApplication.appScope.launch(Dispatchers.IO) {
+            try {
                 val cfg = store.config.first()
-                val toRestore: Map<String, AppHideMode> = if (pending.entries.isNotEmpty()) {
-                    pending.entries.mapValues { it.value.mode }
-                } else {
-                    cfg.hiddenPackages.associateWith { cfg.appHideMode }
+                if (cfg.hiddenPackages.isEmpty()) {
+                    _hideOpMessage.value = ctx.getString(R.string.hidden_apps_pick_first)
+                    return@launch
                 }
-                if (toRestore.isEmpty()) {
-                    _hideOpMessage.value = "No hidden apps to restore."
-                    return@withLock
+                SettingsController.lock.withLock {
+                    val existingPending = store.pendingHidden.first().entries
+                    val blocked = ShizukuPackageController.protectedPackages(ctx)
+                    // Never hide watched apps (B3), already-pending apps (B10), essential apps (B11),
+                    // or apps already disabled/uninstalled by the user (B9).
+                    val candidates = cfg.hiddenPackages - cfg.targetPackages - existingPending.keys - blocked
+                    val toHide = candidates
+                        .filter { ShizukuPackageController.isPackageActiveForHide(ctx, it, cfg.appHideMode) }
+                        .toSet()
+                    if (toHide.isEmpty()) {
+                        _hideOpMessage.value = if (cfg.hiddenPackages.any { it in existingPending }) {
+                            ctx.getString(R.string.hidden_apps_already_hidden)
+                        } else {
+                            ctx.getString(R.string.hidden_apps_none_eligible)
+                        }
+                        return@withLock
+                    }
+                    // Persist BEFORE hiding so a crash or mid-call error never loses track (B1).
+                    store.addPendingHidden(toHide, cfg.appHideMode, manual = true)
+                    val result = withContext(NonCancellable) {
+                        ShizukuPackageController.hidePackages(ctx, toHide, cfg.appHideMode)
+                    }
+                    if (result.failed.isNotEmpty()) {
+                        val stillVisible = result.failed.keys
+                            .filter { ShizukuPackageController.isPackageStillVisible(ctx, it, cfg.appHideMode) }
+                            .toSet()
+                        if (stillVisible.isNotEmpty()) {
+                            withContext(NonCancellable) { store.removePendingHidden(stillVisible) }
+                        }
+                    }
+                    _hideOpMessage.value = when {
+                        result.shizukuUnavailable -> ctx.getString(R.string.hidden_apps_shizuku_unavailable)
+                        result.allSucceeded -> ctx.resources.getQuantityString(
+                            R.plurals.hidden_apps_hidden_ok,
+                            result.succeeded.size,
+                            result.succeeded.size,
+                        )
+                        else -> ctx.getString(
+                            R.string.hidden_apps_hidden_partial,
+                            result.succeeded.size,
+                            result.failed.size,
+                            result.failed.values.firstOrNull().orEmpty(),
+                        )
+                    }
                 }
-                val result = ShizukuPackageController.restorePackageMap(ctx, toRestore)
-                if (result.succeeded.isNotEmpty()) {
-                    store.removePendingHidden(result.succeeded)
-                }
-                if (result.allSucceeded) {
-                    MonitorStatus.clearRestoreFailure(io.github.raghavsatyadev.wardenplus.Protection.HIDDEN_APPS)
-                }
-                val remainingCount = (toRestore.keys - result.succeeded).size
-                _hideOpMessage.value = when {
-                    result.allSucceeded -> "Restored ${result.succeeded.size} app(s)."
-                    result.shizukuUnavailable -> "Start Shizuku first to restore $remainingCount app(s)."
-                    else -> "Restored ${result.succeeded.size}, failed $remainingCount."
-                }
+            } finally {
+                _shizukuStatus.value = ShizukuGrant.status(ctx)
+                _hideOpBusy.value = false
             }
-        } finally {
-            _shizukuStatus.value = ShizukuGrant.status(ctx)
-            _hideOpBusy.value = false
+        }
+    }
+
+    fun manualRestoreHiddenApps() {
+        if (_hideOpBusy.value) return
+        _hideOpBusy.value = true
+        val ctx = getApplication<Application>()
+        WardenPlusApplication.appScope.launch(Dispatchers.IO) {
+            try {
+                SettingsController.lock.withLock {
+                    // Only restore tracked pending entries so we never enable apps the user disabled (B9).
+                    val toRestore: Map<String, AppHideMode> =
+                        store.pendingHidden.first().entries.mapValues { it.value.mode }
+                    if (toRestore.isEmpty()) {
+                        _hideOpMessage.value = ctx.getString(R.string.hidden_apps_restore_none)
+                        return@withLock
+                    }
+                    val result = withContext(NonCancellable) {
+                        ShizukuPackageController.restorePackageMap(ctx, toRestore)
+                    }
+                    if (result.succeeded.isNotEmpty()) {
+                        withContext(NonCancellable) { store.removePendingHidden(result.succeeded) }
+                    }
+                    if (result.allSucceeded) {
+                        MonitorStatus.clearRestoreFailure(Protection.HIDDEN_APPS)
+                    }
+                    val remainingCount = (toRestore.keys - result.succeeded).size
+                    _hideOpMessage.value = when {
+                        result.allSucceeded -> ctx.resources.getQuantityString(
+                            R.plurals.hidden_apps_restored_ok,
+                            result.succeeded.size,
+                            result.succeeded.size,
+                        )
+                        result.shizukuUnavailable -> ctx.resources.getQuantityString(
+                            R.plurals.hidden_apps_restore_need_shizuku,
+                            remainingCount,
+                            remainingCount,
+                        )
+                        else -> ctx.getString(
+                            R.string.hidden_apps_restore_partial,
+                            result.succeeded.size,
+                            remainingCount,
+                        )
+                    }
+                }
+            } finally {
+                _shizukuStatus.value = ShizukuGrant.status(ctx)
+                _hideOpBusy.value = false
+            }
         }
     }
 
@@ -322,11 +377,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setManageCustomSettings(v: Boolean) = viewModelScope.launch { store.setManageCustomSettings(v) }
 
     fun addCustomSetting(rule: CustomSettingRule) = viewModelScope.launch {
+        if (CustomSettingPresets.isReservedKey(rule.key)) return@launch
         customSettingsMutex.withLock {
             val current = store.config.first().customSettings
             val updated = current.filterNot { it.id == rule.id } + rule
             store.setCustomSettings(updated)
             store.setManageCustomSettings(true)
+        }
+    }
+
+    /** Re-adds a removed rule on Undo without switching custom overrides on. */
+    fun restoreCustomSetting(rule: CustomSettingRule) = viewModelScope.launch {
+        if (CustomSettingPresets.isReservedKey(rule.key)) return@launch
+        customSettingsMutex.withLock {
+            val current = store.config.first().customSettings
+            val updated = current.filterNot { it.id == rule.id } + rule
+            store.setCustomSettings(updated)
         }
     }
 

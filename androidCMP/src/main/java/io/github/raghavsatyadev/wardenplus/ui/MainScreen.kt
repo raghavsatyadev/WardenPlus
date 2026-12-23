@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.wardenplus.ui
 
 import android.Manifest
+import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -15,9 +16,15 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -28,7 +35,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.FloatingToolbarScrollBehavior
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,9 +63,11 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -146,9 +158,9 @@ internal fun MainScreen(
 
     val recoveryMessage = recoveryNotice?.let { notice ->
         if (notice.failed.isEmpty()) {
-            context.getString(R.string.main_recovery_ok)
+            stringResource(R.string.main_recovery_ok)
         } else {
-            context.getString(R.string.main_recovery_failed, context.protectionNames(notice.failed))
+            stringResource(R.string.main_recovery_failed, context.protectionNames(notice.failed))
         }
     }
     LaunchedEffect(recoveryNotice) {
@@ -183,133 +195,164 @@ internal fun MainScreen(
         tabBarScroll.state.offset = 0f
     }
 
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val bottomBarInset = if (isLandscape) 0.dp else TabBarInset
+    val scaffoldInsets = if (isLandscape) {
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+    } else {
+        ScreenInsets
+    }
+    val topBarInsets = if (isLandscape) {
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End)
+    } else {
+        TopBarInsets
+    }
+
     Box(Modifier.fillMaxSize()) {
-        Scaffold(
-            modifier = Modifier
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .nestedScroll(tabBarScroll),
-            contentWindowInsets = ScreenInsets,
-            topBar = {
-                TopAppBar(
-                    windowInsets = TopBarInsets,
-                    scrollBehavior = scrollBehavior,
-                    title = {
-                        Text(
-                            stringResource(R.string.app_name),
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.semantics { heading() },
+        Row(
+            Modifier
+                .fillMaxSize()
+                // Hide background content from TalkBack while the Help guide overlay is open (U4).
+                .then(if (showGuide) Modifier.clearAndSetSemantics {} else Modifier),
+        ) {
+            if (isLandscape) {
+                MainNavigationRail(
+                    activeTab = activeTab,
+                    onSelectTab = { activeTab = it },
+                )
+            }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                Scaffold(
+                    modifier = Modifier
+                        .nestedScroll(scrollBehavior.nestedScrollConnection)
+                        .then(if (isLandscape) Modifier else Modifier.nestedScroll(tabBarScroll)),
+                    contentWindowInsets = scaffoldInsets,
+                    topBar = {
+                        TopAppBar(
+                            windowInsets = topBarInsets,
+                            scrollBehavior = scrollBehavior,
+                            title = {
+                                Text(
+                                    stringResource(R.string.app_name),
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.semantics { heading() },
+                                )
+                            },
+                            actions = {
+                                val help = OverflowMenuItem(
+                                    stringResource(R.string.guide_open),
+                                    painterResource(R.drawable.ic_help),
+                                ) { showGuide = true }
+                                ShellTopBarActions(extra = listOf(help))
+                            },
                         )
                     },
-                    actions = {
-                        val help = OverflowMenuItem(
-                            stringResource(R.string.guide_open),
-                            painterResource(R.drawable.ic_help),
-                        ) { showGuide = true }
-                        ShellTopBarActions(extra = listOf(help))
+                    snackbarHost = {
+                        SnackbarHost(
+                            hostState = snackbarHost,
+                            modifier = Modifier.padding(bottom = bottomBarInset),
+                        )
                     },
-                )
-            },
-            snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHost,
-                    modifier = Modifier.padding(bottom = TabBarInset),
-                )
-            },
-        ) { inner ->
-            CompositionLocalProvider(
-                LocalSnackbarHostState provides snackbarHost,
-                LocalTabBarInset provides TabBarInset,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(inner)
-                        .verticalScroll(tabScroll),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(max = ContentMaxWidth)
-                            .fillMaxWidth()
-                            .padding(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 8.dp,
-                                bottom = TabBarInset + 8.dp,
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) { inner ->
+                    CompositionLocalProvider(
+                        LocalSnackbarHostState provides snackbarHost,
+                        LocalTabBarInset provides bottomBarInset,
                     ) {
-                        when (activeTab) {
-                            MainTab.PROTECT -> {
-                                // VPN-style centerpiece monitor orb + status + inline setup when needed.
-                                StatusCard(
-                                    state = monitorState,
-                                    config = config,
-                                    setup = setup,
-                                    lastRecord = records.firstOrNull(),
-                                    onStart = {
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                            !setup.notificationsAllowed
-                                        ) {
-                                            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                        } else {
-                                            haptics.confirm()
-                                            vm.setMonitor(true)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(inner)
+                                .verticalScroll(tabScroll),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .widthIn(max = ContentMaxWidth)
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 8.dp,
+                                        bottom = bottomBarInset + 8.dp,
+                                    ),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                when (activeTab) {
+                                    MainTab.PROTECT -> {
+                                        // VPN-style centerpiece monitor orb + status + inline setup when needed.
+                                        StatusCard(
+                                            state = monitorState,
+                                            config = config,
+                                            setup = setup,
+                                            lastRecord = records.firstOrNull(),
+                                            onStart = {
+                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                    !setup.notificationsAllowed
+                                                ) {
+                                                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                                } else {
+                                                    haptics.confirm()
+                                                    vm.setMonitor(true)
+                                                }
+                                            },
+                                            onStop = {
+                                                haptics.confirm()
+                                                vm.setMonitor(false)
+                                            },
+                                            onPause = { haptics.confirm(); vm.pause(it) },
+                                            onResume = vm::resumeNow,
+                                            onMissingStep = onMissingStep,
+                                            showTestHint = selfTestSuggested == false,
+                                            onTest = vm::requestSelfTest,
+                                            onDismissTestHint = vm::markSelfTestSuggested,
+                                            onOpenRules = { activeTab = MainTab.RULES },
+                                        )
+
+                                        // Show inline setup only while a required grant is missing.
+                                        if (!setup.requiredComplete) {
+                                            SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
                                         }
-                                    },
-                                    onStop = {
-                                        haptics.confirm()
-                                        vm.setMonitor(false)
-                                    },
-                                    onPause = { haptics.confirm(); vm.pause(it) },
-                                    onResume = vm::resumeNow,
-                                    onMissingStep = onMissingStep,
-                                    showTestHint = selfTestSuggested == false,
-                                    onTest = vm::requestSelfTest,
-                                    onDismissTestHint = vm::markSelfTestSuggested,
-                                )
+                                    }
 
-                                // Show inline setup only while a required grant is missing.
-                                if (!setup.requiredComplete) {
-                                    SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
+                                    MainTab.APPS -> {
+                                        TargetsSection(
+                                            targetsVm,
+                                            showPicker = showAppPicker,
+                                            onShowPickerChange = { showAppPicker = it },
+                                        )
+                                    }
+
+                                    MainTab.RULES -> {
+                                        ProtectionsSection(
+                                            vm,
+                                            showServicePicker = showServicePicker,
+                                            onShowServicePickerChange = { showServicePicker = it },
+                                            onReportProblem = reportProblem,
+                                        )
+                                        HiddenAppsSection(vm, targetsVm)
+                                        CustomSettingsSection(vm)
+                                    }
+
+                                    MainTab.ACTIVITY -> {
+                                        ActivitySection(vm)
+                                        SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
+                                    }
                                 }
-                            }
-
-                            MainTab.APPS -> {
-                                TargetsSection(
-                                    targetsVm,
-                                    showPicker = showAppPicker,
-                                    onShowPickerChange = { showAppPicker = it },
-                                )
-                            }
-
-                            MainTab.RULES -> {
-                                ProtectionsSection(
-                                    vm,
-                                    showServicePicker = showServicePicker,
-                                    onShowServicePickerChange = { showServicePicker = it },
-                                    onReportProblem = reportProblem,
-                                )
-                                HiddenAppsSection(vm, targetsVm)
-                                CustomSettingsSection(vm)
-                            }
-
-                            MainTab.ACTIVITY -> {
-                                ActivitySection(vm)
-                                SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
                             }
                         }
                     }
                 }
+
+                if (!isLandscape) {
+                    MainNavigationBar(
+                        activeTab = activeTab,
+                        onSelectTab = { activeTab = it },
+                        scrollBehavior = tabBarScroll,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             }
         }
-
-        MainNavigationBar(
-            activeTab = activeTab,
-            onSelectTab = { activeTab = it },
-            scrollBehavior = tabBarScroll,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
 
         val overlayIn = modalTween<Float>()
         val overlayOut = exitTween<Float>()
@@ -377,5 +420,60 @@ private fun MainNavigationBarDarkPreview() {
 private fun MainNavigationBarLightPreview() {
     WardenPlusTheme(AppThemeMode.LIGHT) {
         MainNavigationBar(activeTab = MainTab.RULES, onSelectTab = {})
+    }
+}
+
+@Composable
+internal fun MainNavigationRail(
+    activeTab: MainTab,
+    onSelectTab: (MainTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavigationRail(
+        modifier = modifier.fillMaxHeight(),
+        windowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Vertical + WindowInsetsSides.Start,
+        ),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            MainTab.entries.forEach { tab ->
+                val selected = tab == activeTab
+                val label = stringResource(tab.labelRes)
+                NavigationRailItem(
+                    selected = selected,
+                    onClick = { onSelectTab(tab) },
+                    icon = {
+                        Icon(
+                            imageVector = if (selected) tab.selectedIcon else tab.icon,
+                            contentDescription = null,
+                        )
+                    },
+                    label = { Text(label, maxLines = 1) },
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Main navigation rail dark", showBackground = true, heightDp = 360)
+@Composable
+private fun MainNavigationRailDarkPreview() {
+    WardenPlusTheme(AppThemeMode.DARK) {
+        MainNavigationRail(activeTab = MainTab.PROTECT, onSelectTab = {})
+    }
+}
+
+@Preview(name = "Main navigation rail light", showBackground = true, heightDp = 360)
+@Composable
+private fun MainNavigationRailLightPreview() {
+    WardenPlusTheme(AppThemeMode.LIGHT) {
+        MainNavigationRail(activeTab = MainTab.RULES, onSelectTab = {})
     }
 }

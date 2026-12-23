@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                     themeStore = WardenPlusApplication.themeStore,
                     updates = WardenPlusApplication.updates,
                     onboardingStore = WardenPlusApplication.onboardingStore,
+                    reducedMotion = reducedMotion,
                     onboarding = { onComplete, onSkip ->
                         CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
                             WardenOnboardingScreen(

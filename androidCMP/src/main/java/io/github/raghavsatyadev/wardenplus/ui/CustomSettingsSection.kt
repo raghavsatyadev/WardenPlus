@@ -27,10 +27,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -39,13 +41,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.wardenplus.CustomSettingPresets
-import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.CustomSettingRule
+import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.SettingTable
 
+private val VALID_SETTING_KEY = Regex("^[A-Za-z0-9_.]+$")
+
 /**
- * custom Settings.Global / Settings.Secure / Settings.System overrides: applied while
- * a watched banking app is in front, then restored to exact pre-session values on exit.
+ * Custom Settings.Global / Settings.Secure overrides: applied while a watched app is in front,
+ * then restored to exact pre-session values on exit.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -54,6 +58,8 @@ fun CustomSettingsSection(
     modifier: Modifier = Modifier,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
+    val snackbar = LocalSnackbarHostState.current
+    val scope = rememberCoroutineScope()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     SectionCard(stringResource(R.string.protection_custom_settings), modifier) {
@@ -71,10 +77,17 @@ fun CustomSettingsSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                Text("Apply custom setting overrides")
+                Text(stringResource(R.string.custom_settings_toggle_title))
                 Text(
-                    if (config.customSettings.isEmpty()) "Add presets or custom Global/Secure keys"
-                    else "${config.customSettings.size} override(s) active during banking sessions",
+                    if (config.customSettings.isEmpty()) {
+                        stringResource(R.string.custom_settings_empty_sub)
+                    } else {
+                        pluralStringResource(
+                            R.plurals.custom_settings_count_sub,
+                            config.customSettings.size,
+                            config.customSettings.size,
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -83,8 +96,10 @@ fun CustomSettingsSection(
         }
 
         if (config.customSettings.isNotEmpty()) {
+            val undoLabel = stringResource(R.string.main_undo)
             Spacer(Modifier.height(8.dp))
             config.customSettings.forEach { rule ->
+                val removedMsg = stringResource(R.string.custom_settings_removed_snackbar, rule.label)
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -97,11 +112,25 @@ fun CustomSettingsSection(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (CustomSettingPresets.isReservedKey(rule.key)) {
+                            Text(
+                                stringResource(R.string.custom_settings_rule_ignored),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
-                    IconButton(onClick = { vm.removeCustomSetting(rule.id) }) {
+                    IconButton(
+                        onClick = {
+                            vm.removeCustomSetting(rule.id)
+                            offerUndo(snackbar, scope, removedMsg, undoLabel) {
+                                vm.restoreCustomSetting(rule)
+                            }
+                        },
+                    ) {
                         Icon(
                             Icons.Filled.Close,
-                            contentDescription = "Remove ${rule.key}",
+                            contentDescription = stringResource(R.string.custom_settings_remove_cd, rule.label),
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -114,7 +143,11 @@ fun CustomSettingsSection(
         val availablePresets = CustomSettingPresets.all.filterNot { it.id in activeIds }
         if (availablePresets.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text("Quick presets", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.custom_settings_presets_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(4.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -130,7 +163,7 @@ fun CustomSettingsSection(
         }
 
         Spacer(Modifier.height(8.dp))
-        TonalButton("Add custom setting") { showAddDialog = true }
+        TonalButton(stringResource(R.string.custom_settings_add_button)) { showAddDialog = true }
     }
 
     if (showAddDialog) {
@@ -154,11 +187,21 @@ private fun AddCustomSettingDialog(
     var key by rememberSaveable { mutableStateOf("") }
     var value by rememberSaveable { mutableStateOf("0") }
     var label by rememberSaveable { mutableStateOf("") }
+    val trimmedKey = key.trim()
+    val keyReserved = CustomSettingPresets.isReservedKey(trimmedKey)
+    val keyValid = trimmedKey.isNotEmpty() && VALID_SETTING_KEY.matches(trimmedKey) && !keyReserved
+    val showKeyError = trimmedKey.isNotEmpty() && !keyValid
 
     AnimatedDialog(onDismissRequest = onDismiss) { dismiss ->
-        val title = "Add custom setting"
+        val title = stringResource(R.string.custom_settings_dialog_title)
         Column(Modifier.padding(16.dp).semantics { paneTitle = title }) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.custom_settings_warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingTable.entries.forEach { t ->
@@ -169,8 +212,18 @@ private fun AddCustomSettingDialog(
             OutlinedTextField(
                 value = key,
                 onValueChange = { key = it },
-                label = { Text("Setting key") },
-                placeholder = { Text("e.g. stay_on_while_plugged_in") },
+                label = { Text(stringResource(R.string.custom_settings_key_label)) },
+                placeholder = { Text(stringResource(R.string.custom_settings_key_placeholder)) },
+                isError = showKeyError,
+                supportingText = when {
+                    keyReserved -> {
+                        { Text(stringResource(R.string.custom_settings_key_reserved)) }
+                    }
+                    showKeyError -> {
+                        { Text(stringResource(R.string.custom_settings_key_invalid)) }
+                    }
+                    else -> null
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -178,7 +231,7 @@ private fun AddCustomSettingDialog(
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it },
-                label = { Text("Value while banking") },
+                label = { Text(stringResource(R.string.custom_settings_value_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -186,27 +239,26 @@ private fun AddCustomSettingDialog(
             OutlinedTextField(
                 value = label,
                 onValueChange = { label = it },
-                label = { Text("Label (optional)") },
+                label = { Text(stringResource(R.string.custom_settings_label_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = dismiss) { Text("Cancel") }
+                TextButton(onClick = dismiss) { Text(stringResource(R.string.custom_settings_cancel)) }
                 TextButton(
-                    enabled = key.trim().isNotEmpty(),
+                    enabled = keyValid,
                     onClick = {
-                        val k = key.trim()
                         onAdd(
                             CustomSettingRule(
                                 table = table,
-                                key = k,
-                                label = label.trim().ifEmpty { k },
+                                key = trimmedKey,
+                                label = label.trim().ifEmpty { trimmedKey },
                                 valueOnLaunch = value.trim(),
                             ),
                         )
                     },
-                ) { Text("Add") }
+                ) { Text(stringResource(R.string.custom_settings_add)) }
             }
         }
     }

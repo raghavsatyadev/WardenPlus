@@ -102,6 +102,7 @@ internal fun StatusCard(
     showTestHint: Boolean,
     onTest: () -> Unit,
     onDismissTestHint: () -> Unit,
+    onOpenRules: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -295,9 +296,9 @@ internal fun StatusCard(
                 Spacer(Modifier.height(16.dp))
                 if (restoreFailed == setOf(Protection.HIDDEN_APPS)) {
                     ProblemCallout(
-                        text = "Couldn't restore hidden apps — start Shizuku, then tap Restore now below.",
-                        actionLabel = "Open Shizuku",
-                        onAction = { context.openShizuku() },
+                        text = stringResource(R.string.main_problem_restore_hidden),
+                        actionLabel = stringResource(R.string.main_problem_open_rules),
+                        onAction = onOpenRules,
                     )
                 } else {
                     val openAction = if (restoreFailed.any { it != Protection.ACCESSIBILITY && it != Protection.HIDDEN_APPS }) {

@@ -44,6 +44,17 @@ internal class LaunchHolds {
         ref.set(LaunchHold(pkg, System.currentTimeMillis(), SystemClock.elapsedRealtime() + LAUNCH_HOLD_MS))
     }
 
+    /**
+     * Extends an existing hold for [pkg] without changing [LaunchHold.since], so a slow hide
+     * cannot expire the hold before the app opens, while a later enter after the hold already
+     * ended does not create a synthetic hold that can never match a foreground event.
+     */
+    fun renew(pkg: String) {
+        val old = ref.get() ?: return
+        if (old.packageName != pkg) return
+        ref.compareAndSet(old, LaunchHold(pkg, old.since, SystemClock.elapsedRealtime() + LAUNCH_HOLD_MS))
+    }
+
     fun clear() = ref.set(null)
 
     /** Ends [hold] only if it is still the current one. */

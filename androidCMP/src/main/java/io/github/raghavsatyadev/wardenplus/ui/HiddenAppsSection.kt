@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.wardenplus.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,13 +13,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,11 +37,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -46,12 +52,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.wardenplus.AppHideMode
-import io.github.raghavsatyadev.wardenplus.ShizukuGrant
+import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.ShizukuPackageController
 import io.github.raghavsatyadev.wardenplus.ShizukuStatus
 
 /**
- * unrooted app hider/freezer powered by Shizuku: hides TeamViewer, AnyDesk, RustDesk,
+ * Unrooted app hider/freezer powered by Shizuku: hides TeamViewer, AnyDesk, RustDesk,
  * etc. automatically when a watched banking app opens, and restores them on exit (or manually).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -68,10 +74,13 @@ fun HiddenAppsSection(
     val busy by vm.hideOpBusy.collectAsStateWithLifecycle()
     val opMessage by vm.hideOpMessage.collectAsStateWithLifecycle()
     val installedApps by targetsVm.installedApps.collectAsStateWithLifecycle()
+    val isLoadingApps by targetsVm.isLoading.collectAsStateWithLifecycle()
     val snackbar = LocalSnackbarHostState.current
+    val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    var showDeepHideConfirm by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(opMessage) {
         val msg = opMessage ?: return@LaunchedEffect
@@ -80,8 +89,9 @@ fun HiddenAppsSection(
     }
 
     val labelByPkg = remember(installedApps) { installedApps.associate { it.packageName to it.label } }
+    val blockedPackages = remember(context) { ShizukuPackageController.protectedPackages(context) }
 
-    SectionCard("Apps to hide (Shizuku)", modifier) {
+    SectionCard(stringResource(R.string.hidden_apps_title), modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -96,16 +106,17 @@ fun HiddenAppsSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                Text("Auto-hide while banking")
+                Text(stringResource(R.string.hidden_apps_toggle_title))
                 Text(
-                    when (shizukuStatus) {
-                        ShizukuStatus.READY -> "Shizuku ready — hides TeamViewer, AnyDesk, etc."
-                        ShizukuStatus.NEEDS_PERMISSION -> "Shizuku is running — tap Authorize Shizuku below"
-                        ShizukuStatus.NOT_RUNNING -> "Shizuku is installed but stopped — open Shizuku and tap Start"
-                        ShizukuStatus.NOT_INSTALLED -> "Shizuku is not installed — required to hide apps without root"
-                    },
+                    stringResource(
+                        when (shizukuStatus) {
+                            ShizukuStatus.READY -> R.string.hidden_apps_status_ready
+                            ShizukuStatus.NEEDS_PERMISSION -> R.string.hidden_apps_status_needs_perm
+                            ShizukuStatus.NOT_RUNNING -> R.string.hidden_apps_status_not_running
+                            ShizukuStatus.NOT_INSTALLED -> R.string.hidden_apps_status_not_installed
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
-                    // An optional feature that is switched off has nothing wrong with it.
                     color = if (shizukuReady || !config.manageHiddenApps) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
@@ -119,9 +130,12 @@ fun HiddenAppsSection(
         if (!shizukuReady) {
             Spacer(Modifier.height(6.dp))
             when (shizukuStatus) {
-                ShizukuStatus.NEEDS_PERMISSION -> TonalButton("Authorize Shizuku") { vm.requestShizukuPermission() }
-                ShizukuStatus.NOT_RUNNING -> TonalButton("Open Shizuku") { context.openShizuku() }
-                ShizukuStatus.NOT_INSTALLED -> TonalButton("Get Shizuku") { context.getShizuku() }
+                ShizukuStatus.NEEDS_PERMISSION ->
+                    TonalButton(stringResource(R.string.hidden_apps_action_authorize)) { vm.requestShizukuPermission() }
+                ShizukuStatus.NOT_RUNNING ->
+                    TonalButton(stringResource(R.string.hidden_apps_action_open_shizuku)) { context.openShizuku() }
+                ShizukuStatus.NOT_INSTALLED ->
+                    TonalButton(stringResource(R.string.hidden_apps_action_get_shizuku)) { context.getShizuku() }
                 ShizukuStatus.READY -> Unit
             }
         }
@@ -137,7 +151,11 @@ fun HiddenAppsSection(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "${pending.packages.size} app(s) currently hidden. Tap Restore now (or reconnect Shizuku).",
+                    pluralStringResource(
+                        R.plurals.hidden_apps_pending_banner,
+                        pending.packages.size,
+                        pending.packages.size,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -145,42 +163,54 @@ fun HiddenAppsSection(
         }
 
         Spacer(Modifier.height(8.dp))
-        Text("Hide mode", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.hidden_apps_mode_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(4.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HideModeChip("Deep Hide (Invisible)", config.appHideMode == AppHideMode.DEEP_HIDE) {
+            HideModeChip(stringResource(R.string.hidden_apps_mode_deep), config.appHideMode == AppHideMode.DEEP_HIDE) {
                 vm.setAppHideMode(AppHideMode.DEEP_HIDE)
             }
-            HideModeChip("Disable", config.appHideMode == AppHideMode.DISABLE) {
+            HideModeChip(stringResource(R.string.hidden_apps_mode_disable), config.appHideMode == AppHideMode.DISABLE) {
                 vm.setAppHideMode(AppHideMode.DISABLE)
             }
-            HideModeChip("Suspend", config.appHideMode == AppHideMode.SUSPEND) {
+            HideModeChip(stringResource(R.string.hidden_apps_mode_suspend), config.appHideMode == AppHideMode.SUSPEND) {
                 vm.setAppHideMode(AppHideMode.SUSPEND)
             }
         }
         if (config.appHideMode == AppHideMode.DEEP_HIDE) {
             Text(
-                "Backs up APKs and hides apps from banking scans while keeping app data. Restores automatically. Keep Shizuku running to restore hidden apps.",
+                stringResource(R.string.hidden_apps_mode_deep_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         if (config.hiddenPackages.isNotEmpty()) {
+            val undoLabel = stringResource(R.string.main_undo)
             Spacer(Modifier.height(8.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 config.hiddenPackages.sorted().forEach { pkg ->
+                    val label = labelByPkg[pkg] ?: pkg
+                    val removedMsg = stringResource(R.string.hidden_apps_removed_snackbar, label)
                     InputChip(
                         selected = false,
-                        onClick = { vm.toggleHiddenPackage(pkg, false) },
-                        label = { Text(labelByPkg[pkg] ?: pkg) },
+                        onClick = {
+                            vm.toggleHiddenPackage(pkg, false)
+                            offerUndo(snackbar, scope, removedMsg, undoLabel) {
+                                vm.toggleHiddenPackage(pkg, true)
+                            }
+                        },
+                        label = { Text(label) },
                         trailingIcon = {
                             Icon(
                                 Icons.Filled.Close,
-                                contentDescription = "Remove $pkg",
+                                contentDescription = stringResource(R.string.hidden_apps_remove_cd, label),
                                 modifier = Modifier.size(16.dp),
                             )
                         },
@@ -194,9 +224,9 @@ fun HiddenAppsSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TonalButton("Choose apps") { showPicker = true }
+            TonalButton(stringResource(R.string.hidden_apps_action_choose)) { showPicker = true }
             OutlinedButton(onClick = vm::autoDetectRemoteApps, enabled = !busy) {
-                Text("Detect remote apps")
+                Text(stringResource(R.string.hidden_apps_action_detect))
             }
         }
 
@@ -206,24 +236,50 @@ fun HiddenAppsSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedButton(
-                onClick = vm::manualHideSelectedApps,
+                onClick = {
+                    if (config.appHideMode == AppHideMode.DEEP_HIDE) {
+                        showDeepHideConfirm = true
+                    } else {
+                        vm.manualHideSelectedApps()
+                    }
+                },
                 enabled = !busy && shizukuReady && config.hiddenPackages.isNotEmpty(),
             ) {
-                Text(if (busy) "Working..." else "Hide now")
+                Text(
+                    stringResource(
+                        if (busy) R.string.hidden_apps_action_working else R.string.hidden_apps_action_hide_now,
+                    ),
+                )
             }
             OutlinedButton(
                 onClick = vm::manualRestoreHiddenApps,
-                enabled = !busy && shizukuReady && (pending.packages.isNotEmpty() || config.hiddenPackages.isNotEmpty()),
+                enabled = !busy && shizukuReady && pending.packages.isNotEmpty(),
             ) {
-                Text("Restore now")
+                Text(stringResource(R.string.hidden_apps_action_restore_now))
             }
         }
+    }
+
+    if (showDeepHideConfirm) {
+        val eligible = (config.hiddenPackages - config.targetPackages - pending.packages - blockedPackages).sorted()
+        val names = (if (eligible.isNotEmpty()) eligible else config.hiddenPackages.sorted())
+            .map { labelByPkg[it] ?: it }
+        DeepHideConfirmDialog(
+            appNames = names,
+            onConfirm = {
+                showDeepHideConfirm = false
+                vm.manualHideSelectedApps()
+            },
+            onDismiss = { showDeepHideConfirm = false },
+        )
     }
 
     if (showPicker) {
         HiddenAppPickerDialog(
             apps = installedApps,
+            isLoading = isLoadingApps,
             selected = config.hiddenPackages,
+            excluded = blockedPackages + config.targetPackages,
             onToggle = vm::toggleHiddenPackage,
             onDismiss = { showPicker = false },
         )
@@ -236,66 +292,142 @@ private fun HideModeChip(label: String, selected: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
+private fun DeepHideConfirmDialog(
+    appNames: List<String>,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AnimatedDialog(onDismissRequest = onDismiss) { dismiss ->
+        val title = stringResource(R.string.hidden_apps_deep_confirm_title)
+        Column(Modifier.padding(20.dp).semantics { paneTitle = title }) {
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(10.dp))
+            Text(
+                pluralStringResource(
+                    R.plurals.hidden_apps_deep_confirm_body,
+                    appNames.size,
+                    appNames.size,
+                    appNames.joinToString(", "),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                TextButton(onClick = dismiss) {
+                    Text(stringResource(R.string.hidden_apps_deep_confirm_cancel))
+                }
+                Button(onClick = onConfirm) {
+                    Text(stringResource(R.string.hidden_apps_deep_confirm_action))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun HiddenAppPickerDialog(
     apps: List<AppInfo>,
+    isLoading: Boolean,
     selected: Set<String>,
+    excluded: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val filtered = remember(apps, query) {
+    val filtered = remember(apps, query, excluded) {
         val q = query.trim()
-        val selectable = apps.filterNot { it.packageName in ShizukuPackageController.PROTECTED_PACKAGES }
+        val selectable = apps.filterNot { it.packageName in excluded }
         if (q.isEmpty()) selectable
         else selectable.filter { it.label.contains(q, ignoreCase = true) || it.packageName.contains(q, ignoreCase = true) }
     }
 
     AnimatedDialog(onDismissRequest = onDismiss) { dismiss ->
-        val title = "Choose apps to hide"
+        val title = stringResource(R.string.hidden_apps_picker_title)
         Column(Modifier.padding(16.dp).semantics { paneTitle = title }) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search apps (e.g. TeamViewer)") },
+                placeholder = { Text(stringResource(R.string.hidden_apps_picker_search)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
-            Column(
-                Modifier
-                    .weight(1f, fill = false)
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                filtered.forEach { app ->
-                    val checked = app.packageName in selected
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .toggleable(value = checked, role = Role.Checkbox) { onToggle(app.packageName, it) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+            when {
+                isLoading && apps.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(120.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Checkbox(checked = checked, onCheckedChange = null)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(app.label)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                             Text(
-                                app.packageName,
-                                style = MaterialTheme.typography.bodySmall,
+                                stringResource(R.string.hidden_apps_picker_loading),
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    HorizontalDivider()
+                }
+                filtered.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(96.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (query.isNotBlank()) {
+                                stringResource(R.string.hidden_apps_picker_empty, query.trim())
+                            } else {
+                                stringResource(R.string.hidden_apps_picker_none)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                else -> {
+                    LazyColumn(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .heightIn(max = 360.dp),
+                    ) {
+                        items(filtered, key = { it.packageName }) { app ->
+                            val checked = app.packageName in selected
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .toggleable(value = checked, role = Role.Checkbox) { onToggle(app.packageName, it) }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(checked = checked, onCheckedChange = null)
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(app.label)
+                                    Text(
+                                        app.packageName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            HorizontalDivider()
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = dismiss, modifier = Modifier.align(Alignment.End)) {
-                Text("Done")
+                Text(stringResource(R.string.hidden_apps_picker_done))
             }
         }
     }

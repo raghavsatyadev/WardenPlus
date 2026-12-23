@@ -1,5 +1,7 @@
 package io.github.raghavsatyadev.wardenplus
 
+import android.provider.Settings
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -20,6 +22,18 @@ data class CustomSettingRule(
 }
 
 object CustomSettingPresets {
+    /**
+     * Debugging keys handled by the built-in toggles (with Android 17+ fake-0 safeguards).
+     * Never allowed as custom rules, and ignored if already persisted from an earlier version.
+     */
+    val reservedDebuggingKeys: Set<String> = setOf(
+        Settings.Global.ADB_ENABLED,
+        "adb_wifi_enabled",
+        Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+    )
+
+    fun isReservedKey(key: String): Boolean = key.trim().lowercase() in reservedDebuggingKeys
+
     val all: List<CustomSettingRule> = listOf(
         CustomSettingRule(
             table = SettingTable.GLOBAL,
@@ -98,6 +112,8 @@ object CustomSettingPresets {
                 out[k] = if (o.isNull(k)) null else o.getString(k)
             }
             out
+        }.onFailure { e ->
+            Log.e("CustomSettings", "Corrupt custom settings originals JSON", e)
         }.getOrNull()
     }
 }

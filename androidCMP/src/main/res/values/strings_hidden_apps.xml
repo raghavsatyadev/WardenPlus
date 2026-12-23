@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hidden_apps_title">Apps to hide (Shizuku)</string>
+    <string name="hidden_apps_toggle_title">Auto-hide while banking</string>
+    <string name="hidden_apps_status_ready">Shizuku ready - hides TeamViewer, AnyDesk, etc.</string>
+    <string name="hidden_apps_status_needs_perm">Shizuku is running - tap Authorize Shizuku below</string>
+    <string name="hidden_apps_status_not_running">Shizuku is installed but stopped - open Shizuku and tap Start</string>
+    <string name="hidden_apps_status_not_installed">Shizuku is not installed - required to hide apps without root</string>
+    <string name="hidden_apps_action_authorize">Authorize Shizuku</string>
+    <string name="hidden_apps_action_open_shizuku">Open Shizuku</string>
+    <string name="hidden_apps_action_get_shizuku">Get Shizuku</string>
+    <plurals name="hidden_apps_pending_banner">
+        <item quantity="one">%1$d app currently hidden. Tap Restore now (or reconnect Shizuku).</item>
+        <item quantity="other">%1$d apps currently hidden. Tap Restore now (or reconnect Shizuku).</item>
+    </plurals>
+    <string name="hidden_apps_mode_label">Hide mode</string>
+    <string name="hidden_apps_mode_deep">Deep Hide (Invisible)</string>
+    <string name="hidden_apps_mode_disable">Disable</string>
+    <string name="hidden_apps_mode_suspend">Suspend</string>
+    <string name="hidden_apps_mode_deep_note">Backs up APKs and hides apps from banking scans while keeping app data. Restores automatically. Keep Shizuku running to restore hidden apps.</string>
+    <string name="hidden_apps_remove_cd">Remove %1$s</string>
+    <string name="hidden_apps_removed_snackbar">Removed %1$s from apps to hide</string>
+    <string name="hidden_apps_action_choose">Choose apps</string>
+    <string name="hidden_apps_action_detect">Detect remote apps</string>
+    <string name="hidden_apps_action_hide_now">Hide now</string>
+    <string name="hidden_apps_action_working">Working...</string>
+    <string name="hidden_apps_action_restore_now">Restore now</string>
+
+    <!-- Deep Hide confirmation dialog (B12) -->
+    <string name="hidden_apps_deep_confirm_title">Deep Hide apps now?</string>
+    <plurals name="hidden_apps_deep_confirm_body">
+        <item quantity="one">This will temporarily uninstall %1$d app (keeping its data) until you restore it: %2$s.</item>
+        <item quantity="other">This will temporarily uninstall %1$d apps (keeping their data) until you restore them: %2$s.</item>
+    </plurals>
+    <string name="hidden_apps_deep_confirm_action">Deep Hide</string>
+    <string name="hidden_apps_deep_confirm_cancel">Cancel</string>
+
+    <!-- App picker -->
+    <string name="hidden_apps_picker_title">Choose apps to hide</string>
+    <string name="hidden_apps_picker_search">Search apps (e.g. TeamViewer)</string>
+    <string name="hidden_apps_picker_loading">Loading installed apps...</string>
+    <string name="hidden_apps_picker_empty">No apps match \"%1$s\".</string>
+    <string name="hidden_apps_picker_none">No apps available to hide.</string>
+    <string name="hidden_apps_picker_done">Done</string>
+
+    <!-- Operation messages -->
+    <string name="hidden_apps_start_shizuku_first">Start Shizuku first, then tap Authorize Shizuku.</string>
+    <string name="hidden_apps_detect_none">No TeamViewer, AnyDesk, or remote-access apps detected.</string>
+    <plurals name="hidden_apps_detect_found">
+        <item quantity="one">Selected %1$d remote-access app.</item>
+        <item quantity="other">Selected %1$d remote-access apps.</item>
+    </plurals>
+    <string name="hidden_apps_pick_first">Pick at least one app to hide first.</string>
+    <string name="hidden_apps_already_hidden">Selected apps are already hidden.</string>
+    <string name="hidden_apps_none_eligible">No eligible apps to hide (watched, essential, or already disabled apps are skipped).</string>
+    <string name="hidden_apps_shizuku_unavailable">Shizuku is not running or not permitted.</string>
+    <plurals name="hidden_apps_hidden_ok">
+        <item quantity="one">Hidden %1$d app.</item>
+        <item quantity="other">Hidden %1$d apps.</item>
+    </plurals>
+    <string name="hidden_apps_hidden_partial">Hidden %1$d, failed %2$d: %3$s</string>
+    <string name="hidden_apps_restore_none">No hidden apps to restore.</string>
+    <plurals name="hidden_apps_restored_ok">
+        <item quantity="one">Restored %1$d app.</item>
+        <item quantity="other">Restored %1$d apps.</item>
+    </plurals>
+    <plurals name="hidden_apps_restore_need_shizuku">
+        <item quantity="one">Start Shizuku first to restore %1$d app.</item>
+        <item quantity="other">Start Shizuku first to restore %1$d apps.</item>
+    </plurals>
+    <string name="hidden_apps_restore_partial">Restored %1$d, failed %2$d.</string>
+
+    <!-- Custom settings section (U2) -->
+    <string name="custom_settings_toggle_title">Apply custom setting overrides</string>
+    <string name="custom_settings_empty_sub">Add presets or custom Global/Secure keys</string>
+    <plurals name="custom_settings_count_sub">
+        <item quantity="one">%1$d override active during banking sessions</item>
+        <item quantity="other">%1$d overrides active during banking sessions</item>
+    </plurals>
+    <string name="custom_settings_remove_cd">Remove %1$s</string>
+    <string name="custom_settings_removed_snackbar">Removed %1$s</string>
+    <string name="custom_settings_presets_label">Quick presets</string>
+    <string name="custom_settings_add_button">Add custom setting</string>
+    <string name="custom_settings_dialog_title">Add custom setting</string>
+    <string name="custom_settings_warning">Warning: writing an invalid or unsupported key can change phone behavior.</string>
+    <string name="custom_settings_key_label">Setting key</string>
+    <string name="custom_settings_key_placeholder">e.g. stay_on_while_plugged_in</string>
+    <string name="custom_settings_key_invalid">Use letters, digits, underscores, or dots only (no spaces).</string>
+    <string name="custom_settings_key_reserved">USB debugging, wireless debugging, and developer options are managed by the built-in toggles above and cannot be added as custom keys.</string>
+    <string name="custom_settings_rule_ignored">Ignored: managed by the built-in debugging toggles above.</string>
+    <string name="custom_settings_value_label">Value while banking</string>
+    <string name="custom_settings_label_label">Label (optional)</string>
+    <string name="custom_settings_cancel">Cancel</string>
+    <string name="custom_settings_add">Add</string>
+</resources>

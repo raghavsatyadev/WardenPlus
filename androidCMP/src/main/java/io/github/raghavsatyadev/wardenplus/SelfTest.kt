@@ -78,7 +78,7 @@ object SelfTest {
                 when {
                     p !in managed -> outcomes[p] = TestOutcome.SKIPPED
                     SettingsController.isDisabled(context, p, cfg) -> outcomes[p] = TestOutcome.ALREADY_OFF
-                    runCatching { SettingsController.disableSetting(context, p, cfg) }.getOrDefault(false) ->
+                    runCatching { SettingsController.disableSetting(context, p, cfg, snapshot) }.getOrDefault(false) ->
                         toVerify += p
                     else -> outcomes[p] = TestOutcome.DISABLE_FAILED
                 }
@@ -91,10 +91,15 @@ object SelfTest {
             }
         } finally {
             withContext(NonCancellable) {
-                val failed = runCatching { SettingsController.restoreSettingsOnly(context, snapshot) }
-                    .getOrElse { SettingsController.managedIn(snapshot) }
-                for (p in failed) outcomes[p] = TestOutcome.RESTORE_FAILED
-                store.clearSnapshot()
+                val outcome = runCatching { SettingsController.restoreSettingsDetailed(context, snapshot) }
+                    .getOrElse { RestoreOutcome(SettingsController.managedIn(snapshot)) }
+                for (p in outcome.failed) outcomes[p] = TestOutcome.RESTORE_FAILED
+                val remaining = snapshot.retainFailed(outcome.failed, outcome.failedCustom)
+                if (remaining != null) {
+                    store.saveSnapshot(remaining)
+                } else {
+                    store.clearSnapshot()
+                }
             }
         }
         return SelfTestResult.Completed(outcomes)

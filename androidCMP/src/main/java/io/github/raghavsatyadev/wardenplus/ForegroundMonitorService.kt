@@ -19,6 +19,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -29,32 +31,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 
 /**
- * Watches the foreground app (via UsageStatsManager, not an accessibility service) and genuinely
- * disables the managed settings while a target app is in front, restoring them [LEAVE_GRACE_MS]
- * after it stops being the active, visible app, or at once on screen off, pause or opening WardenPlus.
- *
- * Two ways to run. With [AppConfig.monitorEnabled] it stays on and protects every watched app. Without
- * it, a widget or shortcut starts it for that one app, and it stops itself after the restore.
- *
- * Memory/battery: one reused event object, change-detection so transitions run only on an actual
- * foreground change, the active snapshot kept in memory (DataStore is touched only at transitions as
- * a crash-durable copy), and polling that stops while the screen is off.
- *
- * Fail-safe: the snapshot is persisted BEFORE anything is disabled, every settings call is guarded,
- * any unexpected error during disable immediately restores, and onDestroy restores on the way out.
- * The hard-kill case (no onDestroy) is covered by [Recovery] at the next service or app start, and
- * by this service adopting a leftover persisted snapshot on start.
- *
- * Every state transition runs under [SettingsController.lock]; the in-memory snapshot is the source
- * of truth and the persisted copy is only the crash-durable duplicate.
+ * Watches the foreground app (via UsageStatsManager) and disables managed settings while a target
+ * app is in front, restoring them [LEAVE_GRACE_MS] after leaving or on screen off / pause.
+ * All state transitions run under [SettingsController.lock]; see docs/ARCHITECTURE.md.
  */
 class ForegroundMonitorService : Service() {
 
-    /**
-     * If the config can't be read (an I/O error; a corrupt file is handled in ConfigStore) or the
-     * monitor loop dies, stop rather than run on with the notification claiming protection while
-     * nothing is watched. The status card then shows the monitor as not running.
-     */
     private val failureHandler = CoroutineExceptionHandler { _, e ->
         Log.e(TAG, "Monitor stopped after an unexpected error", e)
         stopSelf()
@@ -373,23 +355,38 @@ class ForegroundMonitorService : Service() {
 
     private suspend fun enter(pkg: String, cfg: AppConfig) {
         try {
-            val snapshot = SettingsController.capture(applicationContext, cfg)
+            val leftover = runCatching { store.snapshot.first().takeIf { it.active } }.getOrNull()
+            val captured = SettingsController.capture(applicationContext, cfg)
+            val snapshot = if (leftover != null) captured.mergeOriginalsFrom(leftover) else captured
             activeSnapshot = snapshot
             adopted = false
             store.saveSnapshot(snapshot) // persist BEFORE disabling, so a crash can still restore
             clearPending = false // the saved snapshot is this session's now
-            val failed = SettingsController.applyDisabledAsync(applicationContext, cfg, store)
+            val failed = SettingsController.applyDisabledAsync(applicationContext, cfg, store, snapshot)
+            currentCoroutineContext().ensureActive()
+            abortIfStopping()
             val disabled = SettingsController.managed(cfg) - failed
             val label = appLabel(pkg)
+            // Renew an active launch hold without changing its start time so a slow hide (>10 s)
+            // cannot race with an expired hold and trigger leave() before the app starts.
+            if (screenOn) launchHold.renew(pkg)
             session = Session(pkg, label, disabled, failed).also { publish(it.state()) }
+            abortIfStopping()
             if (failed.isNotEmpty()) EngineNotifications.postDisableAlert(this, label, failed)
             runCatching { log.recordEnter(pkg, label, System.currentTimeMillis(), disabled, failed) }
+            abortIfStopping()
         } catch (e: Exception) {
             // Any unexpected failure must not leave settings half-disabled.
             leave()
             if (e is CancellationException) throw e
             EngineNotifications.postDisableAlert(this, appLabel(pkg), SettingsController.managed(cfg))
         }
+    }
+
+    private fun abortIfStopping() {
+        if (!stopping) return
+        MonitorStatus.update(MonitorState.Stopped)
+        throw CancellationException("Service stopping")
     }
 
     /** Moves straight from one target to another without a restore/disable round trip. */
@@ -411,49 +408,34 @@ class ForegroundMonitorService : Service() {
         val recovered = adopted
         // Restore must finish even if the service scope is being cancelled.
         return withContext(NonCancellable) {
-            val alreadyRecovered = recovered && !runCatching { store.snapshot.first().active }.getOrDefault(true)
-            val failed = if (alreadyRecovered) {
-                emptySet() // Recovery.restorePending got here first and already reported.
-            } else {
-                runCatching { SettingsController.restoreAsync(applicationContext, snapshot, store) }
-                    .getOrElse { SettingsController.managedIn(snapshot) }
-            }
-            if (!alreadyRecovered) clearPending = runCatching { store.clearSnapshot() }.isFailure
+            val result = restoreSessionSnapshot(applicationContext, store, snapshot, recovered)
+            if (!result.alreadyRecovered) clearPending = result.clearPending
             activeSnapshot = null
             adopted = false
             session = null
             leaveDeadline = 0L
-            if (!alreadyRecovered) {
+            if (!result.alreadyRecovered) {
                 // A launch-only run starts without knowing how the previous one ended.
                 val hadRestoreFailure = lastRestoreFailed.isNotEmpty() || !config.monitorEnabled
-                lastRestoreFailed = failed
-                this@ForegroundMonitorService.reportRestore(failed, hadRestoreFailure, recovered, log)
+                lastRestoreFailed = result.failed
+                this@ForegroundMonitorService.reportRestore(result.failed, hadRestoreFailure, recovered, log)
             }
-            failed
+            result.failed
         }
     }
 
     override fun onDestroy() {
-        // Graceful teardown: NEVER block the Main Looper waiting for Shizuku IPC (which delivers
-        // onServiceConnected on Main Looper -> ANR/deadlock). Restore fast ContentResolver settings
-        // synchronously if the lock is immediately available, and leave any Shizuku-hidden apps in
-        // pendingHidden for Recovery on next resume / Shizuku reconnect.
         stopping = true
+        scope.cancel()
+        MonitorStatus.update(MonitorState.Stopped)
         val snap = activeSnapshot
-        if (snap != null && pollMutex.tryLock()) {
-            try {
-                runCatching { SettingsController.restoreSettingsOnly(applicationContext, snap) }
-                activeSnapshot = null
-                session = null
-                leaveDeadline = 0L
-            } finally {
-                pollMutex.unlock()
-            }
+        if (snap != null && destroyRestoreSnapshot(applicationContext, store, snap)) {
+            activeSnapshot = null
+            session = null
+            leaveDeadline = 0L
         }
         runCatching { unregisterReceiver(screenReceiver) }
         runCatching { Shizuku.removeBinderReceivedListener(shizukuListener) }
-        scope.cancel()
-        MonitorStatus.update(MonitorState.Stopped)
         super.onDestroy()
     }
 

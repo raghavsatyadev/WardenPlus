@@ -271,7 +271,7 @@ private fun TargetAppTile(
     val openCd = label?.let { stringResource(R.string.widget_open_cd, it) }
     val shortcutCd = label?.let { stringResource(R.string.shortcut_add_for_cd, it) }
     val optionsLabel = stringResource(R.string.targets_chip_options)
-    var menuOpen by remember { mutableStateOf(false) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
     val primaryAction: () -> Unit = onOpen ?: { menuOpen = true }
     Box(modifier, propagateMinConstraints = true) {
         AppTile(
@@ -284,7 +284,7 @@ private fun TargetAppTile(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .clickable { menuOpen = true }
                         .clearAndSetSemantics {},

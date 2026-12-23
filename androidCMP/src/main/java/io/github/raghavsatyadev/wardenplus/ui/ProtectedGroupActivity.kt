@@ -143,7 +143,7 @@ private fun ProtectedGroupOverlay(
             }
         }
     }
-    BackHandler { dismiss() }
+    BackHandler(enabled = !closing && visibility.targetState) { dismiss() }
     LaunchedEffect(closing, visibility.isIdle) {
         if (closing && visibility.isIdle) onDismissed()
     }

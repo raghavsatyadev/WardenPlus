@@ -9,12 +9,12 @@ nameSpace = "io.github.raghavsatyadev.wardenplus"
 appIdProd = "io.github.raghavsatyadev.wardenplus"
 sharedAndroidId = "io.github.raghavsatyadev.wardenplus.compose"
 
-# SDK versions (SDK 37 needs the 37.1 platform for Compose 1.13 alphas, hence compileSdkMinor)
+# SDK versions (SDK 37.2 platform, hence compileSdkMinor)
 targetSdk = "37"
 minSdk = "26"
 compileSdk = "37"
 compileSdkMinor = "2"
-buildTools = "36.1.0"
+buildTools = "37.0.0"
 
 # App-only libraries
 material-icons-mp = "1.7.3"

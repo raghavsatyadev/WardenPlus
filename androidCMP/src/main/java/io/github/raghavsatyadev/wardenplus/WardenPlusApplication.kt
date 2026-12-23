@@ -8,8 +8,10 @@ import io.github.raghavsatyadev.appkit.settings.AgentSettingsDrop
 import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import io.github.raghavsatyadev.wardenplus.shell.OnboardingStore
 import io.github.raghavsatyadev.wardenplus.shell.ThemeModeStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -41,8 +43,9 @@ class WardenPlusApplication : Application() {
         updates = createAppUpdates(this)
 
         val scope = MainScope()
+        appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val store = ConfigStore(this)
-        val transfer = SettingsTransfer(store, themeStore)
+        val transfer = SettingsTransfer(this, store, themeStore)
         AgentSettingsDrop(this, scope, { transfer.exportJson() }, { transfer.importJson(it) })
             .register(this)
 
@@ -56,6 +59,10 @@ class WardenPlusApplication : Application() {
     }
 
     companion object {
+        /** Process-wide background scope for operations that must not cancel when a screen closes. */
+        lateinit var appScope: CoroutineScope
+            private set
+
         /** Dark/Light choice shared by every activity. Set in [onCreate], before any activity. */
         lateinit var themeStore: ThemeModeStore
             private set

@@ -1,6 +1,5 @@
 package io.github.raghavsatyadev.wardenplus.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -167,7 +166,7 @@ private val afterSetupOrder = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit) {
-    BackHandler(onBack = onClose)
+    // Back handling is owned by MainScreen so there is only one BackHandler for the guide.
     // Same scroll-edge cue as the main bar: it tints only once cards scroll under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(

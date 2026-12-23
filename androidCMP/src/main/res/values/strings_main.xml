@@ -42,6 +42,8 @@
     <string name="main_action_resume">Resume now</string>
 
     <string name="main_problem_restore">Couldn\'t turn %1$s back on - turn it on in Settings</string>
+    <string name="main_problem_restore_hidden">Couldn\'t restore hidden apps - start Shizuku, then tap Restore now on the Rules tab.</string>
+    <string name="main_problem_open_rules">Open Rules</string>
     <string name="main_problem_open_settings">Open settings</string>
     <string name="main_problem_last_session">Last session: couldn\'t turn off %1$s in %2$s. That app may still detect it.</string>
 
@@ -57,7 +59,9 @@
     <string name="main_protections_title">What to switch off</string>
     <string name="main_protection_on">Currently on</string>
     <string name="main_protection_off">Currently off</string>
+    <string name="main_protection_off_or_hidden">Off, or hidden from apps by Android</string>
     <string name="main_protection_unmanaged">Left as is</string>
+    <string name="main_samsung_shizuku_note">Note on Samsung One UI: turning off Wireless debugging or Developer options stops Wireless-ADB Shizuku until restarted. For auto-restoring hidden apps without restarting Shizuku, start Shizuku over USB or use manual Hide/Restore below.</string>
     <string name="main_a11y_choose_warning">Choose at least one service, or this toggle does nothing</string>
     <string name="main_a11y_choose_button">Choose services</string>
     <string name="main_a11y_pauses">Switches off: %1$s</string>
@@ -65,6 +69,7 @@
     <string name="main_a11y_picker_title">Accessibility services</string>
     <string name="main_a11y_all">All accessibility services</string>
     <string name="main_a11y_all_desc">Every enabled service, including ones you turn on later</string>
+    <string name="main_a11y_loading">Loading accessibility services...</string>
     <string name="main_a11y_done">Done</string>
 
     <!-- Self-test -->

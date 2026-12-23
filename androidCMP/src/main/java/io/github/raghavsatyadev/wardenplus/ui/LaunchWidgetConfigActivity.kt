@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -125,6 +126,9 @@ class LaunchWidgetConfigActivity : ComponentActivity() {
             // Saved before reporting success: the result is what makes the launcher place it.
             runCatching { LaunchWidgets.bind(applicationContext, appWidgetId, packageName) }
                 .onSuccess { setResult(RESULT_OK, result()) }
+                .onFailure {
+                    Toast.makeText(applicationContext, R.string.widget_bind_failed, Toast.LENGTH_SHORT).show()
+                }
             finish()
         }
     }
