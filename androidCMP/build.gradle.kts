@@ -44,6 +44,14 @@ val canSignRelease =
     it != null
   }
 
+// One APK per ABI; bundle tasks turn splits off (Play splits the .aab itself).
+val enableAbiSplits =
+  providers
+    .gradleProperty("enableAbiSplits")
+    .map { it.toBoolean() }
+    .orElse(gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) })
+    .get()
+
 android {
   namespace = libs.versions.nameSpace.get()
   compileSdk {
@@ -59,6 +67,17 @@ android {
     targetSdk = libs.versions.targetSdk.get().toInt()
     versionCode = appVersionCode
     versionName = appVersionName
+  }
+
+  splits {
+    abi {
+      isEnable = enableAbiSplits
+      reset()
+      if (enableAbiSplits) {
+        include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+        isUniversalApk = false
+      }
+    }
   }
 
   flavorDimensions += "isPlayStoreVersion"
