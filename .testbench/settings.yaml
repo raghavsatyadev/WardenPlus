@@ -68,7 +68,7 @@
     - {action: assert_ui_text, value: "Dark theme"}
     - {action: assert_ui_text, value: "Re-run Setup Guide"}
     - {action: scroll_to_text, target: "Local crash & diagnostic logs"}
-    - {action: scroll_to_text, target: "Free software under the GNU GPL"}
+    - {action: scroll_to_text, target: "Free and open source under the MIT licence"}
     - {action: tap_text, target: "Back"}
     - {action: wait, value: "1.5"}
     - {action: assert_ui_text, value: "Protect"}

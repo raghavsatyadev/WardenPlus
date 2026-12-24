@@ -17,6 +17,6 @@
     <string name="shell_replay_onboarding_subtitle">Walk through permissions, Shizuku or ADB grant, and watched apps again</string>
     <string name="shell_about">About</string>
     <string name="shell_version">Version %1$s</string>
-    <string name="shell_license">Free software under the GNU GPL v3.0 or later.</string>
+    <string name="shell_license">Free and open source under the MIT licence.</string>
     <string name="shell_source">Source code and releases: github.com/raghavsatyadev/WardenPlus</string>
 </resources>

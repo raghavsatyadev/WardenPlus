@@ -31,4 +31,4 @@ adb shell pm grant io.github.raghavsatyadev.wardenplus.debug android.permission.
 
 ## License
 
-By contributing, you agree that your work is released under the project's [GPL-3.0-or-later](../LICENSE) license.
+By contributing, you agree that your work is released under the project's [MIT](../LICENSE) license.

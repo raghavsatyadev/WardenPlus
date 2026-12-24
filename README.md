@@ -8,7 +8,7 @@ Switches off Developer options, USB debugging and accessibility services while a
 
 [![Release](https://img.shields.io/github/v/release/raghavsatyadev/WardenPlus?style=flat-square&color=1b6b46)](https://github.com/raghavsatyadev/WardenPlus/releases/latest)
 ![Platform](https://img.shields.io/badge/Android-8.0%2B-3b4cca?style=flat-square)
-[![License](https://img.shields.io/badge/license-GPL--3.0-d97706?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-d97706?style=flat-square)](LICENSE)
 
 [Download the latest APK](https://github.com/raghavsatyadev/WardenPlus/releases/latest)
 
@@ -119,4 +119,4 @@ cd WardenPlus
 
 Built with [Shizuku](https://github.com/RikkaApps/Shizuku), [AppKit](https://github.com/raghavsatyadev/AppKit), and Compose Multiplatform.
 
-[GPL-3.0-or-later](LICENSE).
+[MIT](LICENSE)
