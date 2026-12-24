@@ -125,12 +125,31 @@ android {
       // WardenPlus runs all day: R8 shrinks and optimizes the code and drops unused resources.
       isMinifyEnabled = true
       isShrinkResources = true
+      vcsInfo { include = false }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       if (canSignRelease) signingConfig = signingConfigs.getByName("release")
     }
   }
 
-  packaging { resources { excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin") } }
+  androidResources { localeFilters += listOf("en") }
+
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
+  }
+
+  packaging {
+    resources {
+      excludes +=
+        listOf(
+          "/META-INF/{AL2.0,LGPL2.1}",
+          "DebugProbesKt.bin",
+          "kotlin-tooling-metadata.json",
+          "META-INF/native-image/**",
+          "META-INF/third_party_licenses/**",
+        )
+    }
+  }
 
   // adb installs into every user by default, which on Samsung includes the Dual Messenger / Dual
   // app profile (user 95). WardenPlus only belongs in the main profile.

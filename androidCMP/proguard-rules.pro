@@ -4,3 +4,10 @@
 -keep class io.github.raghavsatyadev.wardenplus.IGrantService$* { *; }
 -keepclassmembers enum io.github.raghavsatyadev.wardenplus.SettingTable { *; }
 -keepclassmembers enum io.github.raghavsatyadev.wardenplus.AppHideMode { *; }
+
+-renamesourcefileattribute SourceFile
+
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}
