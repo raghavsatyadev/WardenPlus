@@ -58,9 +58,10 @@
     <string name="guide_trouble_uninstall">Uninstalling WardenPlus while a watched app is open leaves those settings off.</string>
     <string name="guide_trouble_report">Still stuck? Report it on GitHub with your phone and setup filled in, never your apps. You see all of it before sending.</string>
 
-    <!-- Updates. WardenPlus has no internet access, so it can't check by itself. -->
+    <!-- Updates. The Play build has no internet access; Git and Dev check GitHub Releases. -->
     <string name="guide_updates_title">Updates</string>
-    <string name="guide_updates_version">You have version %1$s. WardenPlus has no internet access, so it can\'t check by itself.</string>
-    <string name="guide_updates_install">If GitHub shows a newer version, download WardenPlus-release.apk and install it over this one. Your settings and the permission stay.</string>
-    <string name="guide_updates_check">Check for updates</string>
+    <string name="guide_updates_version">You have version %1$s. This build has no internet access, so it can\'t check by itself.</string>
+    <string name="guide_updates_version_github">You have version %1$s. Check for updates in Settings, or open the latest release below.</string>
+    <string name="guide_updates_install">If GitHub shows a newer version, download the APK for your phone (usually arm64-v8a) and install it over this one. Your settings and the permission stay.</string>
+    <string name="guide_updates_check">Open latest release</string>
 </resources>

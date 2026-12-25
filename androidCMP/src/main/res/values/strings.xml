@@ -12,6 +12,6 @@
     <!-- Report a problem (Help and a failed self-test) -->
     <string name="report_problem">Report a problem</string>
 
-    <!-- Links that open in the browser (WardenPlus has no internet access) -->
+    <!-- Links that open in the browser -->
     <string name="no_browser">No browser to open this in.</string>
 </resources>

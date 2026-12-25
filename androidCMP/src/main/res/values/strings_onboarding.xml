@@ -16,7 +16,7 @@
     <!-- Apps to watch -->
     <string name="onboarding_apps_eyebrow">Apps</string>
     <string name="onboarding_apps_title">Choose the apps to watch</string>
-    <string name="onboarding_apps_subtitle">Pick the apps that complain. You can change the list later on the Protect tab.</string>
+    <string name="onboarding_apps_subtitle">Pick the apps that complain. You can change the list later on the Apps tab.</string>
     <string name="onboarding_picker_title">Watched apps</string>
     <string name="onboarding_picker_empty">No apps chosen yet</string>
     <plurals name="onboarding_picker_selected">
@@ -58,7 +58,7 @@
     <string name="onboarding_ready_title">WardenPlus is ready</string>
     <string name="onboarding_ready_subtitle">Under Apps to watch, pin a shortcut or widget for each app and open it from there. The background monitor also covers the app\'s own icon, but it is not recommended because it can drain the battery.</string>
     <string name="onboarding_no_apps_title">Choose an app to finish</string>
-    <string name="onboarding_no_apps_subtitle">Add it on the Protect tab, then pin a shortcut or widget for it.</string>
+    <string name="onboarding_no_apps_subtitle">Add it on the Apps tab, then pin a shortcut or widget for it.</string>
     <string name="onboarding_unfinished_title">Setup is not finished</string>
     <string name="onboarding_unfinished_subtitle">WardenPlus can switch settings once usage access and the one-time grant are done. The Setup card on the home screen has both.</string>
     <string name="onboarding_ready_cta">Open WardenPlus</string>

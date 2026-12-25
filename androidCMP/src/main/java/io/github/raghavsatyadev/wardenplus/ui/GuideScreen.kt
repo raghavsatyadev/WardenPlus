@@ -327,12 +327,16 @@ private fun GuideBody(section: GuideSection, onReportProblem: () -> Unit) {
         if (section.updates) {
             val context = LocalContext.current
             val version = remember(context) { context.appVersion() }
+            val hasUpdater = io.github.raghavsatyadev.wardenplus.WardenPlusApplication.updates.isEnabled
             Text(
-                stringResource(R.string.guide_updates_version, version),
+                stringResource(
+                    if (hasUpdater) R.string.guide_updates_version_github else R.string.guide_updates_version,
+                    version,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = scheme.onSurfaceVariant,
             )
-            if (io.github.raghavsatyadev.wardenplus.WardenPlusApplication.updates.isEnabled) {
+            if (hasUpdater) {
                 // Uninstalling first would lose the grant, the hardest setup step, so say "over".
                 Spacer(Modifier.height(4.dp))
                 Text(

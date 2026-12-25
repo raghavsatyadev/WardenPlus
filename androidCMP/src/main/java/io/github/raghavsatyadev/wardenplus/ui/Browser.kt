@@ -9,8 +9,8 @@ import android.widget.Toast
 import io.github.raghavsatyadev.wardenplus.R
 
 /*
- * Links out of WardenPlus. It has no INTERNET permission (a core promise), so anything that needs the
- * web, like reporting a problem or checking for a newer version, hands a link to the browser.
+ * Links out of WardenPlus. The Play build has no INTERNET permission, so anything that needs the
+ * web, like reporting a problem or opening the latest release, hands a link to the browser.
  */
 
 /** GitHub redirects this to the newest release, so it never needs updating. */
