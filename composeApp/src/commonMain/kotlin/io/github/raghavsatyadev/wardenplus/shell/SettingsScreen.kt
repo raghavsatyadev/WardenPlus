@@ -226,9 +226,9 @@ private fun SettingsPreview(start: AppThemeMode) {
     SettingsScreen(
       mode = mode,
       onModeChange = { mode = it },
-      appVersion = "1.4.3",
+      appVersion = "1.4.8",
       onBack = {},
-      updateRow = { UpdateSettingsRow(currentVersion = "1.4.3", checking = false, onCheck = {}) },
+      updateRow = { UpdateSettingsRow(currentVersion = "1.4.8", checking = false, onCheck = {}) },
       onReplayOnboarding = {},
       diagnostics = {
         Text("Diagnostics are off", Modifier.padding(16.dp))
