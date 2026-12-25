@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -70,6 +69,8 @@ internal fun MonitorHeroOrb(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** True only while a protected session has debugging switched off; drives the shield lock. */
+    sessionActive: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isActive = visualState == OrbVisualState.Active || visualState == OrbVisualState.Starting
@@ -82,6 +83,7 @@ internal fun MonitorHeroOrb(
         animationSpec = AppMotion.spatial(fast = true),
         label = "orbPressScale",
     )
+    val lock = rememberShieldLock(sessionActive)
 
     val coreBg by animateColorAsState(
         targetValue = when (visualState) {
@@ -260,6 +262,17 @@ internal fun MonitorHeroOrb(
                         style = Stroke(width = 1.dp.toPx()),
                     )
                 }
+
+                // Lock ring: hugs the core as the shield closes, loosens and fades as it opens.
+                val lockP = lock.value
+                if (lockP > 0.01f) {
+                    drawCircle(
+                        color = accentRing.copy(alpha = 0.9f * lockP),
+                        radius = coreRadius + (10.dp.toPx() - 7.dp.toPx() * lockP),
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx() + 2.5.dp.toPx() * lockP),
+                    )
+                }
             }
 
             // Interactive circular orb core with specular inner highlight and spring press.
@@ -268,8 +281,9 @@ internal fun MonitorHeroOrb(
                 modifier = Modifier
                     .size(136.dp)
                     .graphicsLayer {
-                        scaleX = pressScale
-                        scaleY = pressScale
+                        val squeeze = shieldSqueeze(lock.value)
+                        scaleX = pressScale * squeeze
+                        scaleY = pressScale * squeeze
                     }
                     .shadow(
                         elevation = if (isActive) 14.dp else 4.dp,
@@ -299,16 +313,7 @@ internal fun MonitorHeroOrb(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = if (isActive) {
-                        WardenTabIcons.ShieldCheckFilled
-                    } else {
-                        WardenTabIcons.ShieldOutline
-                    },
-                    contentDescription = null,
-                    tint = coreFg,
-                    modifier = Modifier.size(54.dp),
-                )
+                ShieldLockGlyph(lock = lock, tint = coreFg)
             }
         }
 
@@ -343,6 +348,7 @@ private fun MonitorHeroOrbActiveDarkPreview() {
         Surface {
             MonitorHeroOrb(
                 visualState = OrbVisualState.Active,
+                sessionActive = true,
                 badgeLabel = "PROTECTION ACTIVE",
                 actionDescription = "Tap shield to stop protection",
                 enabled = true,

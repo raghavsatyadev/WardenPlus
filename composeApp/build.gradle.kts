@@ -35,6 +35,8 @@ kotlin {
       api(appkit.appkit.settings.transfer)
       api(appkit.bundles.appkit.theme)
       api(appkit.bundles.appkit.ui)
+      // AppMotion (spring tokens) and animationsEnabled(), used by the shield morph.
+      api(appkit.appkit.ui.motion)
       api(appkit.appkit.onboarding)
       api(appkit.bundles.compose.mp)
       api(libs.compose.material.icons.core.mp)

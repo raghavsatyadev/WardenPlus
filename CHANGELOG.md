@@ -6,6 +6,12 @@ All notable changes to WardenPlus are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The protection shield on the Protect tab closes as a session starts and opens again when debugging is restored. Reduce motion skips the animation.
+- Bumped AppKit to 0.2.29.
+- The test hint card uses a tonal surface so it reads the same in light and dark.
+
 ### Fixed
 
 - Updated onboarding copy to point to the Apps tab instead of the Protect tab.

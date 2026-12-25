@@ -83,12 +83,14 @@ internal fun PauseButton(modifier: Modifier, onPause: (PauseLength) -> Unit) {
 /** One-time nudge to run the self-test, so the user sees it work before they need it. */
 @Composable
 internal fun TestHint(onTest: () -> Unit, onDismiss: () -> Unit) {
+    // A tonal container, not a faint tint of the content colour: it reads the same in light and dark.
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = LocalContentColor.current.copy(alpha = 0.08f),
-        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(20.dp),
     ) {
-        Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 8.dp)) {
             Text(stringResource(R.string.main_test_hint), style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.align(Alignment.End)) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.main_test_hint_dismiss)) }

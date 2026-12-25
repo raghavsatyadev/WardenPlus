@@ -225,6 +225,9 @@ internal fun StatusCard(
     ) {
         MonitorHeroOrb(
             visualState = orbState,
+            // Only a live session closes the shield. Watching, starting and leaving keep it open.
+            sessionActive = kind == StatusKind.Protecting &&
+                (state as? MonitorState.Protecting)?.leaving == false,
             badgeLabel = badgeLabel,
             actionDescription = orbActionDescription,
             enabled = orbEnabled,
