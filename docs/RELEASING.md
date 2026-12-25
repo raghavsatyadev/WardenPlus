@@ -30,7 +30,7 @@ CI uses two repository secrets: `ANDROID_KEYSTORE_BASE64` (the keystore, base64)
 3. Build `DevDebug` and `ProdRelease` locally and smoke-test the first screen of both. R8 only runs on release builds.
 4. Tag and push: `git tag vx.y.z && git push origin vx.y.z`.
 
-The `Release` workflow builds the signed GitRelease APK and publishes `WardenPlus-x.y.z.apk` with
+The `Release` workflow builds signed ABI-split GitRelease APKs and publishes `WardenPlus-x.y.z-<abi>.apk` (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) with
 `SHA256SUMS.txt`. Upload the Play bundle from step 3 to Play Console by hand.
 
 Never reuse a version number: installed copies have already seen it. If a release is wrong, ship a
