@@ -6,6 +6,21 @@ All notable changes to WardenPlus are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Updated onboarding copy to point to the Apps tab instead of the Protect tab.
+- Updated Help > Updates copy for the GitHub build and ABI-split APKs.
+
+## [1.4.8] - 2026-12-25
+
+### Changed
+
+- Split release APKs by ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) with no universal APK.
+- Enabled strict and optimized R8 shrinking and updated packaging excludes.
+- Separated the Android adaptive icon into foreground and background layers.
+- Switched the license to MIT.
+- Bumped AppKit to 0.2.27 and regenerated the baseline profile.
+
 ## [1.4.7] - 2026-12-23
 
 ### Added
