@@ -37,6 +37,7 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.raghavsatyadev.appkit.components.OverflowMenu
 import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.appkit.motion.LocalReduceMotion
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
@@ -172,7 +173,10 @@ fun WardenPlusApp(
   SystemBarsFollow(mode.isDark)
   WardenPlusTheme(mode) {
     ThemeRevealHost(themeKey = mode) {
-      CompositionLocalProvider(LocalShellController provides controller) {
+      CompositionLocalProvider(
+        LocalShellController provides controller,
+        LocalReduceMotion provides reducedMotion,
+      ) {
         Surface {
           SharedTransitionLayout {
             val entries =

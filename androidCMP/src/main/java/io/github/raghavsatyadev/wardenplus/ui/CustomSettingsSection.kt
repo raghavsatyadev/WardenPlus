@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.FilterChip
@@ -27,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -192,71 +195,81 @@ private fun AddCustomSettingDialog(
     val keyValid = trimmedKey.isNotEmpty() && VALID_SETTING_KEY.matches(trimmedKey) && !keyReserved
     val showKeyError = trimmedKey.isNotEmpty() && !keyValid
 
-    AnimatedDialog(onDismissRequest = onDismiss) { dismiss ->
+    // Held until the exit animation ends; adding closes the dialog from the caller.
+    var addedRule by remember { mutableStateOf<CustomSettingRule?>(null) }
+
+    AnimatedDialog(
+        onDismissRequest = {
+            addedRule?.let(onAdd)
+            onDismiss()
+        },
+    ) { dismiss ->
         val title = stringResource(R.string.custom_settings_dialog_title)
         Column(Modifier.padding(16.dp).semantics { paneTitle = title }) {
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.custom_settings_warning),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SettingTable.entries.forEach { t ->
-                    FilterChip(selected = table == t, onClick = { table = t }, label = { Text(t.name) })
+            // Scrolls under the keyboard or in landscape; the buttons stay put.
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(R.string.custom_settings_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SettingTable.entries.forEach { t ->
+                        FilterChip(selected = table == t, onClick = { table = t }, label = { Text(t.name) })
+                    }
                 }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = key,
+                    onValueChange = { key = it },
+                    label = { Text(stringResource(R.string.custom_settings_key_label)) },
+                    placeholder = { Text(stringResource(R.string.custom_settings_key_placeholder)) },
+                    isError = showKeyError,
+                    supportingText = when {
+                        keyReserved -> {
+                            { Text(stringResource(R.string.custom_settings_key_reserved)) }
+                        }
+                        showKeyError -> {
+                            { Text(stringResource(R.string.custom_settings_key_invalid)) }
+                        }
+                        else -> null
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text(stringResource(R.string.custom_settings_value_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text(stringResource(R.string.custom_settings_label_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = key,
-                onValueChange = { key = it },
-                label = { Text(stringResource(R.string.custom_settings_key_label)) },
-                placeholder = { Text(stringResource(R.string.custom_settings_key_placeholder)) },
-                isError = showKeyError,
-                supportingText = when {
-                    keyReserved -> {
-                        { Text(stringResource(R.string.custom_settings_key_reserved)) }
-                    }
-                    showKeyError -> {
-                        { Text(stringResource(R.string.custom_settings_key_invalid)) }
-                    }
-                    else -> null
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                label = { Text(stringResource(R.string.custom_settings_value_label)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = label,
-                onValueChange = { label = it },
-                label = { Text(stringResource(R.string.custom_settings_label_label)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = dismiss) { Text(stringResource(R.string.custom_settings_cancel)) }
                 TextButton(
                     enabled = keyValid,
                     onClick = {
-                        onAdd(
-                            CustomSettingRule(
-                                table = table,
-                                key = trimmedKey,
-                                label = label.trim().ifEmpty { trimmedKey },
-                                valueOnLaunch = value.trim(),
-                            ),
+                        addedRule = CustomSettingRule(
+                            table = table,
+                            key = trimmedKey,
+                            label = label.trim().ifEmpty { trimmedKey },
+                            valueOnLaunch = value.trim(),
                         )
+                        dismiss()
                     },
                 ) { Text(stringResource(R.string.custom_settings_add)) }
             }

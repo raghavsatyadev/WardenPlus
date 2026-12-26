@@ -63,13 +63,11 @@ fun ProtectionsSection(
     vm: MainViewModel,
     showServicePicker: Boolean,
     onShowServicePickerChange: (Boolean) -> Unit,
-    onReportProblem: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val values by vm.currentValues.collectAsStateWithLifecycle()
     val services by vm.a11yServices.collectAsStateWithLifecycle()
-    val selfTest by vm.selfTest.collectAsStateWithLifecycle()
 
     val debuggingOffTextRes = if (Build.VERSION.SDK_INT >= 37) {
         R.string.main_protection_off_or_hidden
@@ -179,13 +177,6 @@ fun ProtectionsSection(
         Spacer(Modifier.height(8.dp))
         TonalButton(stringResource(R.string.main_selftest_button)) { vm.requestSelfTest() }
     }
-
-    SelfTestDialog(
-        state = selfTest,
-        onConfirm = vm::runSelfTest,
-        onDismiss = vm::dismissSelfTest,
-        onReportProblem = onReportProblem,
-    )
 
     if (showServicePicker) {
         ServicePickerDialog(

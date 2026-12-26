@@ -111,6 +111,7 @@ internal fun MainScreen(
     val recoveryNotice by vm.recoveryNotice.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val selfTestSuggested by vm.selfTestSuggested.collectAsStateWithLifecycle()
+    val selfTest by vm.selfTest.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     var activeTab by rememberSaveable { mutableStateOf(MainTab.PROTECT) }
@@ -312,7 +313,6 @@ internal fun MainScreen(
                                             vm,
                                             showServicePicker = showServicePicker,
                                             onShowServicePickerChange = { showServicePicker = it },
-                                            onReportProblem = reportProblem,
                                         )
                                         HiddenAppsSection(vm, targetsVm)
                                         CustomSettingsSection(vm)
@@ -339,6 +339,14 @@ internal fun MainScreen(
             }
         }
     }
+
+    // Outside the tabs: Test can be started from Protect as well as from Rules.
+    SelfTestDialog(
+        state = selfTest,
+        onConfirm = vm::runSelfTest,
+        onDismiss = vm::dismissSelfTest,
+        onReportProblem = reportProblem,
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

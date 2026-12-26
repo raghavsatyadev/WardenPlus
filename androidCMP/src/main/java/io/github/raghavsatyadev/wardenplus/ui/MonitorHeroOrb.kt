@@ -82,8 +82,9 @@ internal fun MonitorHeroOrb(
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val motionOn = animationsEnabled()
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.93f else 1f,
+        targetValue = if (pressed && enabled && motionOn) 0.93f else 1f,
         animationSpec = AppMotion.spatial(fast = true),
         label = "orbPressScale",
     )
@@ -138,9 +139,10 @@ internal fun MonitorHeroOrb(
         label = "orbBadgeFg",
     )
 
-    val motionOn = animationsEnabled()
-    val infinite = if (motionOn) rememberInfiniteTransition(label = "orbAmbient") else null
-    val wave1 by if (infinite != null) {
+    // Idle states draw still rings, so nothing ticks for them.
+    val infinite =
+        if (motionOn && (isActive || isPaused)) rememberInfiniteTransition(label = "orbAmbient") else null
+    val wave1 by if (infinite != null && isActive) {
         infinite.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -153,7 +155,7 @@ internal fun MonitorHeroOrb(
     } else {
         remember { mutableFloatStateOf(0.35f) }
     }
-    val sweepAngle by if (infinite != null) {
+    val sweepAngle by if (infinite != null && isActive) {
         infinite.animateFloat(
             initialValue = 0f,
             targetValue = 360f,

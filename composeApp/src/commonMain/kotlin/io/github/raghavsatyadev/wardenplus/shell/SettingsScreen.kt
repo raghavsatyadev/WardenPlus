@@ -2,6 +2,7 @@ package io.github.raghavsatyadev.wardenplus.shell
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -49,8 +50,6 @@ import io.github.raghavsatyadev.wardenplus.resources.Res
 import io.github.raghavsatyadev.wardenplus.resources.shell_about
 import io.github.raghavsatyadev.wardenplus.resources.shell_appearance
 import io.github.raghavsatyadev.wardenplus.resources.shell_back
-import io.github.raghavsatyadev.wardenplus.resources.shell_dark_theme
-import io.github.raghavsatyadev.wardenplus.resources.shell_diagnostics
 import io.github.raghavsatyadev.wardenplus.resources.shell_license
 import io.github.raghavsatyadev.wardenplus.resources.shell_replay_onboarding
 import io.github.raghavsatyadev.wardenplus.resources.shell_replay_onboarding_subtitle
@@ -104,19 +103,20 @@ fun SettingsScreen(
         Modifier.fillMaxSize()
           .padding(padding)
           .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp, vertical = 8.dp),
+          .padding(vertical = 8.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      val group = Modifier.widthIn(max = 640.dp).fillMaxWidth()
-      SettingsGroup(stringResource(Res.string.shell_appearance), group) {
-        ExpressiveThemeSwitchRow(
-          mode = mode,
-          onModeChange = onModeChange,
-          title = stringResource(Res.string.shell_dark_theme),
-          lightLabel = stringResource(Res.string.shell_theme_light),
-          darkLabel = stringResource(Res.string.shell_theme_dark),
-        )
-      }
+      // The theme row brings its own 16 dp side margin; everything else gets the same here.
+      val column = Modifier.widthIn(max = 672.dp).fillMaxWidth()
+      val group = column.padding(horizontal = 16.dp)
+      ExpressiveThemeSwitchRow(
+        mode = mode,
+        onModeChange = onModeChange,
+        modifier = column,
+        title = stringResource(Res.string.shell_appearance),
+        lightLabel = stringResource(Res.string.shell_theme_light),
+        darkLabel = stringResource(Res.string.shell_theme_dark),
+      )
       if (onReplayOnboarding != null) {
         SettingsGroup(stringResource(Res.string.shell_setup_guide), group) {
           Row(
@@ -146,7 +146,8 @@ fun SettingsScreen(
           }
         }
       }
-      SettingsGroup(stringResource(Res.string.shell_diagnostics), group) { diagnostics() }
+      // Already a titled card.
+      Box(group.padding(vertical = 8.dp)) { diagnostics() }
       if (updateRow != null) {
         SettingsGroup(stringResource(Res.string.shell_updates), group) { updateRow() }
       }
