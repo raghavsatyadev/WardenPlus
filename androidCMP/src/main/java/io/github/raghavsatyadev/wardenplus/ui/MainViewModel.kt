@@ -157,7 +157,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         _shizukuStatus.value = ShizukuGrant.status(ctx)
         Recovery.restorePending(ctx, store)
-        if (!isMonitorRunning(ctx) && store.config.first().monitorEnabled) startMonitor(ctx)
+        if (isMonitorRunning(ctx)) {
+            runCatching { ForegroundMonitorService.recheck(ctx) }
+        } else if (store.config.first().monitorEnabled) {
+            startMonitor(ctx)
+        }
     }
 
     private fun startMonitor(ctx: Context) {

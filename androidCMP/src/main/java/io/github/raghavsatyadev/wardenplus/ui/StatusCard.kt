@@ -110,6 +110,7 @@ internal fun StatusCard(
 
     val kind = when {
         missing.isNotEmpty() -> StatusKind.SetupIncomplete
+        state is MonitorState.Protecting -> StatusKind.Protecting
         !config.monitorEnabled -> StatusKind.Off
         else -> when (state) {
             MonitorState.Stopped -> StatusKind.Starting
@@ -157,14 +158,23 @@ internal fun StatusCard(
             pluralStringResource(R.plurals.main_status_watching_title, appCount, appCount),
             stringResource(R.string.main_status_watching_desc),
         )
-        StatusKind.Protecting -> StatusModel(
-            kind,
-            stringResource(
-                R.string.main_status_protecting_title,
-                (state as? MonitorState.Protecting)?.appLabel.orEmpty(),
-            ),
-            stringResource(R.string.main_status_protecting_desc),
-        )
+        StatusKind.Protecting -> {
+            val protecting = state as? MonitorState.Protecting
+            StatusModel(
+                kind,
+                stringResource(
+                    R.string.main_status_protecting_title,
+                    protecting?.appLabel.orEmpty(),
+                ),
+                stringResource(
+                    if (protecting?.leaving == true) {
+                        R.string.main_status_protecting_leaving_desc
+                    } else {
+                        R.string.main_status_protecting_desc
+                    },
+                ),
+            )
+        }
     }
 
     val scheme = MaterialTheme.colorScheme
@@ -180,33 +190,30 @@ internal fun StatusCard(
         StatusKind.Off -> stringResource(R.string.main_orb_badge_ready)
         StatusKind.Paused -> stringResource(R.string.main_orb_badge_paused)
         StatusKind.Starting -> stringResource(R.string.main_orb_badge_starting)
-        StatusKind.Watching, StatusKind.Protecting -> stringResource(R.string.main_orb_badge_active)
+        StatusKind.Watching -> stringResource(R.string.main_orb_badge_watching)
+        StatusKind.Protecting -> stringResource(R.string.main_orb_badge_active)
     }
     val orbActionDescription = when (kind) {
         StatusKind.SetupIncomplete -> missing.firstOrNull()?.let { stringResource(it.labelRes) }
             ?: stringResource(R.string.main_status_finish_setup)
         StatusKind.Off -> stringResource(R.string.main_orb_tap_to_start)
         StatusKind.Paused -> stringResource(R.string.main_orb_tap_to_resume)
-        StatusKind.Starting, StatusKind.Watching, StatusKind.Protecting ->
+        StatusKind.Protecting ->
+            if (config.monitorEnabled) stringResource(R.string.main_orb_tap_to_stop) else model.title
+        StatusKind.Starting, StatusKind.Watching ->
             stringResource(R.string.main_orb_tap_to_stop)
     }
     val orbEnabled = when (kind) {
-        StatusKind.SetupIncomplete -> missing.isNotEmpty() || config.monitorEnabled
+        StatusKind.SetupIncomplete -> missing.isNotEmpty()
+        StatusKind.Protecting -> config.monitorEnabled
         else -> true
     }
     val onOrbClick: () -> Unit = when (kind) {
-        StatusKind.SetupIncomplete -> {
-            {
-                if (config.monitorEnabled) {
-                    onStop()
-                } else {
-                    missing.firstOrNull()?.let(onMissingStep)
-                }
-            }
-        }
+        StatusKind.SetupIncomplete -> { { missing.firstOrNull()?.let(onMissingStep) } }
         StatusKind.Off -> onStart
         StatusKind.Paused -> onResume
-        StatusKind.Starting, StatusKind.Watching, StatusKind.Protecting -> onStop
+        StatusKind.Protecting -> if (config.monitorEnabled) onStop else ({})
+        StatusKind.Starting, StatusKind.Watching -> onStop
     }
 
     // Problems, drawn on top of whatever state is showing.
@@ -225,9 +232,10 @@ internal fun StatusCard(
     ) {
         MonitorHeroOrb(
             visualState = orbState,
-            // Only a live session closes the shield. Watching, starting and leaving keep it open.
+            // Close the shield only when a protecting session actually disabled protections with no failures.
             sessionActive = kind == StatusKind.Protecting &&
-                (state as? MonitorState.Protecting)?.leaving == false,
+                (state as? MonitorState.Protecting)?.let { it.disabled.isNotEmpty() && it.failed.isEmpty() } == true,
+            openGlyph = if (kind == StatusKind.Watching) WardenTabIcons.ShieldFilled else WardenTabIcons.ShieldOutline,
             badgeLabel = badgeLabel,
             actionDescription = orbActionDescription,
             enabled = orbEnabled,
@@ -384,8 +392,12 @@ private fun StatusActions(
             }
         StatusKind.Paused ->
             StatusButton(stringResource(R.string.main_action_resume), full, onClick = onResume)
-        StatusKind.Starting, StatusKind.Protecting ->
+        StatusKind.Starting ->
             StatusOutlinedButton(stringResource(R.string.main_action_stop), full, onClick = onStop)
+        StatusKind.Protecting ->
+            if (monitorEnabled) {
+                StatusOutlinedButton(stringResource(R.string.main_action_stop), full, onClick = onStop)
+            }
         StatusKind.Watching ->
             // Side by side normally; stacked with large text so labels never wrap or clip.
             if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {

@@ -59,13 +59,16 @@ sealed interface ShellRoute {
   data object Home : ShellRoute
 
   data object Settings : ShellRoute
+
+  data object Help : ShellRoute
 }
 
-/** What the home screen's top bar needs from the shell: theme, Settings, and Setup Guide replay. */
+/** What the home screen's top bar needs from the shell: theme, Settings, Help, and Setup Guide replay. */
 class ShellController(
   val mode: AppThemeMode,
   val onModeChange: (AppThemeMode) -> Unit,
   val openSettings: () -> Unit,
+  val openHelp: () -> Unit = {},
   val openOnboarding: () -> Unit = {},
 )
 
@@ -80,6 +83,7 @@ private val ShellRouteBackStackSaver: Saver<SnapshotStateList<ShellRoute>, List<
           ShellRoute.Onboarding -> "onboarding"
           ShellRoute.Home -> "home"
           ShellRoute.Settings -> "settings"
+          ShellRoute.Help -> "help"
         }
       }
     },
@@ -89,6 +93,7 @@ private val ShellRouteBackStackSaver: Saver<SnapshotStateList<ShellRoute>, List<
           when (key) {
             "onboarding" -> ShellRoute.Onboarding
             "settings" -> ShellRoute.Settings
+            "help" -> ShellRoute.Help
             else -> ShellRoute.Home
           }
         }
@@ -114,6 +119,7 @@ fun WardenPlusApp(
   reducedMotion: Boolean = false,
   onboarding: (@Composable (onComplete: (OnboardingAnswers) -> Unit, onSkip: () -> Unit) -> Unit)? =
     null,
+  help: (@Composable (onClose: () -> Unit) -> Unit)? = null,
   home: @Composable () -> Unit,
 ) {
   val mode by themeStore.mode.collectAsState()
@@ -145,12 +151,17 @@ fun WardenPlusApp(
     }
   }
   val controller =
-    remember(mode, onboarding != null) {
+    remember(mode, onboarding != null, help != null) {
       ShellController(
         mode = mode,
         onModeChange = themeStore::set,
         openSettings = {
           if (backStack.lastOrNull() != ShellRoute.Settings) backStack.add(ShellRoute.Settings)
+        },
+        openHelp = {
+          if (help != null && backStack.lastOrNull() != ShellRoute.Help) {
+            backStack.add(ShellRoute.Help)
+          }
         },
         openOnboarding = openOnboarding,
       )
@@ -190,6 +201,13 @@ fun WardenPlusApp(
                         updateRow = if (updates.isEnabled) ({ UpdateSettingsRow(updates) }) else null,
                         onReplayOnboarding = if (onboarding != null) openOnboarding else null,
                       )
+                    }
+                    entry<ShellRoute.Help> {
+                      if (help != null) {
+                        help(::back)
+                      } else {
+                        home()
+                      }
                     }
                   },
               )

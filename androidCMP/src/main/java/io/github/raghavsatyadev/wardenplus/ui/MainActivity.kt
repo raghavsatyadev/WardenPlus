@@ -17,8 +17,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.WardenPlusApplication
@@ -85,6 +87,21 @@ class MainActivity : ComponentActivity() {
                                 targetsVm = targetsVm,
                                 onComplete = onComplete,
                                 onSkip = onSkip,
+                            )
+                        }
+                    },
+                    help = { onClose ->
+                        CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
+                            val setup by setupVm.state.collectAsStateWithLifecycle()
+                            val config by vm.config.collectAsStateWithLifecycle()
+                            val monitorState by vm.monitorState.collectAsStateWithLifecycle()
+                            val guideSetUp = remember { setup.requiredComplete }
+                            GuideScreen(
+                                setUp = guideSetUp,
+                                onClose = onClose,
+                                onReportProblem = {
+                                    openProblemReport(setup, config, monitorState, vm.lastSelfTest)
+                                },
                             )
                         }
                     },

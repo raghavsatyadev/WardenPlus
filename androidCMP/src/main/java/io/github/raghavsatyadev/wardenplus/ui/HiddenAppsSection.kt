@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
@@ -297,21 +299,32 @@ private fun DeepHideConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AnimatedDialog(onDismissRequest = onDismiss) { dismiss ->
+    var confirmed by remember { mutableStateOf(false) }
+    AnimatedDialog(
+        onDismissRequest = {
+            if (confirmed) onConfirm() else onDismiss()
+        },
+    ) { dismiss ->
         val title = stringResource(R.string.hidden_apps_deep_confirm_title)
         Column(Modifier.padding(20.dp).semantics { paneTitle = title }) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(10.dp))
-            Text(
-                pluralStringResource(
-                    R.plurals.hidden_apps_deep_confirm_body,
-                    appNames.size,
-                    appNames.size,
-                    appNames.joinToString(", "),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    pluralStringResource(
+                        R.plurals.hidden_apps_deep_confirm_body,
+                        appNames.size,
+                        appNames.size,
+                        appNames.joinToString(", "),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -320,7 +333,12 @@ private fun DeepHideConfirmDialog(
                 TextButton(onClick = dismiss) {
                     Text(stringResource(R.string.hidden_apps_deep_confirm_cancel))
                 }
-                Button(onClick = onConfirm) {
+                Button(
+                    onClick = {
+                        confirmed = true
+                        dismiss()
+                    },
+                ) {
                     Text(stringResource(R.string.hidden_apps_deep_confirm_action))
                 }
             }

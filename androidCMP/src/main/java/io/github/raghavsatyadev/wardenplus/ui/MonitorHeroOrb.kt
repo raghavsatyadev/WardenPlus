@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +72,7 @@ internal fun MonitorHeroOrb(
     modifier: Modifier = Modifier,
     /** True only while a protected session has debugging switched off; drives the shield lock. */
     sessionActive: Boolean = false,
+    openGlyph: ImageVector = WardenTabIcons.ShieldOutline,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isActive = visualState == OrbVisualState.Active || visualState == OrbVisualState.Starting
@@ -313,7 +315,7 @@ internal fun MonitorHeroOrb(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                ShieldLockGlyph(lock = lock, tint = coreFg)
+                ShieldLockGlyph(lock = lock, tint = coreFg, openGlyph = openGlyph)
             }
         }
 

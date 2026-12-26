@@ -7,11 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +37,6 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -59,17 +53,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -83,6 +73,7 @@ import io.github.raghavsatyadev.appkit.components.TabBarInset
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.MonitorStatus
 import io.github.raghavsatyadev.wardenplus.R
+import io.github.raghavsatyadev.wardenplus.shell.LocalShellController
 import io.github.raghavsatyadev.wardenplus.shell.ShellTopBarActions
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
 import kotlinx.coroutines.launch
@@ -174,11 +165,8 @@ internal fun MainScreen(
         context.openProblemReport(setup, config, monitorState, vm.lastSelfTest)
     }
 
-    // Help opens only on request; Back closes overlays before returning to the Protect hero tab.
-    var showGuide by rememberSaveable { mutableStateOf(false) }
-    val closeGuide: () -> Unit = { showGuide = false }
-    BackHandler(enabled = showGuide, onBack = closeGuide)
-    BackHandler(enabled = !showGuide && activeTab != MainTab.PROTECT) {
+    // Back returns to the Protect hero tab when on a secondary tab.
+    BackHandler(enabled = activeTab != MainTab.PROTECT) {
         activeTab = MainTab.PROTECT
     }
 
@@ -208,13 +196,10 @@ internal fun MainScreen(
         TopBarInsets
     }
 
+    val shell = LocalShellController.current
+
     Box(Modifier.fillMaxSize()) {
-        Row(
-            Modifier
-                .fillMaxSize()
-                // Hide background content from TalkBack while the Help guide overlay is open (U4).
-                .then(if (showGuide) Modifier.clearAndSetSemantics {} else Modifier),
-        ) {
+        Row(Modifier.fillMaxSize()) {
             if (isLandscape) {
                 MainNavigationRail(
                     activeTab = activeTab,
@@ -242,7 +227,7 @@ internal fun MainScreen(
                                 val help = OverflowMenuItem(
                                     stringResource(R.string.guide_open),
                                     painterResource(R.drawable.ic_help),
-                                ) { showGuide = true }
+                                ) { shell.openHelp() }
                                 ShellTopBarActions(extra = listOf(help))
                             },
                         )
@@ -351,33 +336,6 @@ internal fun MainScreen(
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
-            }
-        }
-
-        val overlayIn = modalTween<Float>()
-        val overlayOut = exitTween<Float>()
-        AnimatedVisibility(
-            visible = showGuide,
-            enter = slideInVertically(modalTween()) { it / 16 },
-            exit = slideOutVertically(exitTween()) { it / 16 },
-        ) {
-            val alpha by transition.animateFloat(
-                transitionSpec = { if (targetState == EnterExitState.Visible) overlayIn else overlayOut },
-                label = "helpAlpha",
-            ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
-            val helpTitle = stringResource(R.string.guide_title)
-            val guideSetUp = remember { setup.requiredComplete }
-            Surface(
-                Modifier
-                    .fillMaxSize()
-                    .semantics { paneTitle = helpTitle }
-                    .graphicsLayer {
-                        this.alpha = alpha
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                    },
-                color = MaterialTheme.colorScheme.background,
-            ) {
-                GuideScreen(setUp = guideSetUp, onClose = closeGuide, onReportProblem = reportProblem)
             }
         }
     }

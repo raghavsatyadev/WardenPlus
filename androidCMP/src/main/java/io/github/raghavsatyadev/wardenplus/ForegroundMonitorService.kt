@@ -187,6 +187,11 @@ class ForegroundMonitorService : Service() {
             }
             ACTION_RESUME -> scope.launch { runCatching { store.setPausedUntil(0L) } }
             ACTION_NOTIFICATION_DISMISSED -> notificationDismissed = true
+            ACTION_RECHECK -> {
+                needsEvaluation = true
+                wake.trySend(Unit)
+                scope.launch { ready.await(); runCatching { pollForeground() } }
+            }
             // Never while the screen is off: SCREEN_OFF has already ended any hold, and nothing
             // would end this one before the screen came back on, maybe on the lock screen.
             ACTION_PROTECT_LAUNCH -> intent.getStringExtra(EXTRA_PACKAGE)?.takeIf { screenOn }?.let { pkg ->
@@ -455,6 +460,7 @@ class ForegroundMonitorService : Service() {
         const val ACTION_PAUSE = "io.github.raghavsatyadev.wardenplus.action.PAUSE"
         const val ACTION_RESUME = "io.github.raghavsatyadev.wardenplus.action.RESUME"
         internal const val ACTION_NOTIFICATION_DISMISSED = "io.github.raghavsatyadev.wardenplus.action.NOTIFICATION_DISMISSED"
+        internal const val ACTION_RECHECK = "io.github.raghavsatyadev.wardenplus.action.RECHECK"
 
         /** Protect [EXTRA_PACKAGE] now, before it opens. Sent only by [ProtectedLaunchActivity]. */
         private const val ACTION_PROTECT_LAUNCH = "io.github.raghavsatyadev.wardenplus.action.PROTECT_LAUNCH"
@@ -468,6 +474,10 @@ class ForegroundMonitorService : Service() {
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, ForegroundMonitorService::class.java))
+        }
+
+        fun recheck(context: Context) {
+            context.startService(Intent(context, ForegroundMonitorService::class.java).setAction(ACTION_RECHECK))
         }
 
         /**

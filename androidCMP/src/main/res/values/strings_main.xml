@@ -32,6 +32,7 @@
 
     <string name="main_status_protecting_title">Protecting %1$s</string>
     <string name="main_status_protecting_desc">Settings stay off until you leave the app.</string>
+    <string name="main_status_protecting_leaving_desc">Settings come back shortly.</string>
 
     <string name="main_action_start">Turn on background monitor</string>
     <string name="main_action_stop">Turn off</string>
@@ -120,6 +121,7 @@
     <string name="main_orb_tap_to_stop">Tap shield to turn off the background monitor</string>
     <string name="main_orb_tap_to_resume">Tap shield to resume protection</string>
     <string name="main_orb_badge_active">PROTECTION ACTIVE</string>
+    <string name="main_orb_badge_watching">WATCHING</string>
     <string name="main_orb_badge_paused">PAUSED</string>
     <string name="main_orb_badge_ready">READY</string>
     <string name="main_orb_badge_setup">SETUP NEEDED</string>
