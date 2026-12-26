@@ -2,7 +2,7 @@
 <resources>
     <string name="guide_title">Help</string>
     <string name="guide_open">Help</string>
-    <string name="guide_close_cd">Close help</string>
+    <string name="guide_close_cd">Back</string>
     <string name="guide_done">Got it</string>
 
     <!-- Restore promise (highlighted) -->

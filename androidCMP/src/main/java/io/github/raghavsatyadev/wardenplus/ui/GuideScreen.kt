@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,12 +46,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.R
+import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
 
 /** One card of the guide: a title, an optional lead paragraph, and numbered or bulleted lines. */
 private class GuideSection(
@@ -166,7 +170,7 @@ private val afterSetupOrder = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit) {
-    // Back handling is owned by MainScreen so there is only one BackHandler for the guide.
+    // Back handling is owned by WardenPlusApp's NavDisplay.
     // Same scroll-edge cue as the main bar: it tints only once cards scroll under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -183,12 +187,10 @@ fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit
                         modifier = Modifier.semantics { heading() },
                     )
                 },
-                // Close, not Back: Help is a sheet over the main screen that rises and drops back
-                // down, not a step sideways in a hierarchy. The icon should say what the motion does.
                 navigationIcon = {
                     IconButton(onClick = onClose) {
                         Icon(
-                            Icons.Filled.Close,
+                            Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.guide_close_cd),
                         )
                     }
@@ -220,6 +222,22 @@ fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit
                 ) { Text(stringResource(R.string.guide_done)) }
             }
         }
+    }
+}
+
+@Preview(name = "Guide screen light", showBackground = true)
+@Composable
+private fun GuideScreenLightPreview() {
+    WardenPlusTheme(AppThemeMode.LIGHT) {
+        GuideScreen(setUp = true, onClose = {}, onReportProblem = {})
+    }
+}
+
+@Preview(name = "Guide screen dark", showBackground = true)
+@Composable
+private fun GuideScreenDarkPreview() {
+    WardenPlusTheme(AppThemeMode.DARK) {
+        GuideScreen(setUp = false, onClose = {}, onReportProblem = {})
     }
 }
 
@@ -327,7 +345,8 @@ private fun GuideBody(section: GuideSection, onReportProblem: () -> Unit) {
         if (section.updates) {
             val context = LocalContext.current
             val version = remember(context) { context.appVersion() }
-            val hasUpdater = io.github.raghavsatyadev.wardenplus.WardenPlusApplication.updates.isEnabled
+            val hasUpdater = !LocalInspectionMode.current &&
+                io.github.raghavsatyadev.wardenplus.WardenPlusApplication.updates.isEnabled
             Text(
                 stringResource(
                     if (hasUpdater) R.string.guide_updates_version_github else R.string.guide_updates_version,

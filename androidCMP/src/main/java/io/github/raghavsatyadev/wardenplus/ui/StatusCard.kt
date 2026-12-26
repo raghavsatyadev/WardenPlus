@@ -235,7 +235,11 @@ internal fun StatusCard(
             // Close the shield only when a protecting session actually disabled protections with no failures.
             sessionActive = kind == StatusKind.Protecting &&
                 (state as? MonitorState.Protecting)?.let { it.disabled.isNotEmpty() && it.failed.isEmpty() } == true,
-            openGlyph = if (kind == StatusKind.Watching) WardenTabIcons.ShieldFilled else WardenTabIcons.ShieldOutline,
+            openGlyph = if (kind == StatusKind.Watching || kind == StatusKind.Protecting) {
+                WardenTabIcons.ShieldFilled
+            } else {
+                WardenTabIcons.ShieldOutline
+            },
             badgeLabel = badgeLabel,
             actionDescription = orbActionDescription,
             enabled = orbEnabled,

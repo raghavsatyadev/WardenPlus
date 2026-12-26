@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity() {
                     },
                 ) {
                     CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
-                        // Outermost on the home route, so dialogs cover Help and the system bars too.
+                        // Outermost on the home route, so dialogs cover the main screen and the system bars too.
                         DialogHost {
                             Surface(
                                 modifier = Modifier.fillMaxSize(),
