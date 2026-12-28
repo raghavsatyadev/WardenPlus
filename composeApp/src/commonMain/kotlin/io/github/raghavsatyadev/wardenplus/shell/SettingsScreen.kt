@@ -42,6 +42,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.components.EcosystemApps
+import io.github.raghavsatyadev.appkit.components.RelatedAppsSection
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
@@ -200,6 +202,15 @@ fun SettingsScreen(
           )
         }
       }
+      RelatedAppsSection(
+        apps =
+          listOfNotNull(
+            EcosystemApps.AndroidWorld,
+            EcosystemApps.TVFreedom,
+            EcosystemApps.ReleaseDeck.takeIf { updateRow != null },
+          ),
+        modifier = group,
+      )
     }
   }
 }
