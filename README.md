@@ -35,7 +35,7 @@ Switches off Developer options, USB and wireless debugging, and accessibility se
    - `WardenPlus-<version>-x86_64.apk` or `WardenPlus-<version>-x86.apk` for emulators
 2. Install the APK and open WardenPlus. The setup guide walks you through choosing apps to watch, granting permissions, and the one-time grant below. You can replay it anytime under **Settings > Setup Guide > Re-run Setup Guide**.
 
-Updates: the GitHub build checks GitHub Releases and offers new versions inside the app. Installing over the previous version keeps the grant and your settings.
+Updates: the GitHub build checks GitHub Releases and offers new versions inside the app, or you can track updates across GitHub-released apps with [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck). Installing over the previous version keeps the grant and your settings.
 
 Each release lists SHA-256 hashes for every APK in `SHA256SUMS.txt`.
 
@@ -125,6 +125,13 @@ cd WardenPlus
 - [Architecture](docs/ARCHITECTURE.md), [Releasing](docs/RELEASING.md), [Changelog](CHANGELOG.md), [Contributing](.github/CONTRIBUTING.md).
 
 </details>
+
+## Related Projects
+
+- [AndroidWorld](https://github.com/raghavsatyadev/AndroidWorld): Desktop Android device manager and MCP server.
+- [adb-menu](https://github.com/raghavsatyadev/adb-menu): One-click ADB actions inside Android Studio and IntelliJ IDEA.
+- [TVFreedom](https://github.com/raghavsatyadev/TVFreedom): Debloat Android TV, Google TV, and Fire TV over Wi-Fi ADB from your phone.
+- [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck): Tracks and updates GitHub-released apps on Android and desktop.
 
 ## License
 
