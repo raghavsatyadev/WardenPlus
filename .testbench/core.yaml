@@ -8,6 +8,7 @@
   journey: core
   driver: androidworld
   tier: smoke
+  showcase: true
   precondition: logged_in
   target_surface: android
   privacy_blur: true
