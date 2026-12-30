@@ -23,6 +23,13 @@
         android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:ignore="BatteryLife" />
 
+    <!-- Signature-only permission so sibling apps signed with the same key (e.g. CashbackPicker)
+         can route protected app launches through WardenPlus without exposing it to third parties. -->
+    <permission
+        android:name="io.github.raghavsatyadev.wardenplus.permission.PROTECTED_LAUNCH"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.raghavsatyadev.wardenplus.permission.PROTECTED_LAUNCH" />
+
     <!-- List installed apps with labels for the target picker (personal-scope app). -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -50,6 +57,14 @@
             <!-- Long-pressing the Quick Settings tile opens the app. -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+            <!-- Deep link from sibling apps (e.g. CashbackPicker) to add installed payment apps to Apps to watch. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:host="add-apps"
+                    android:scheme="wardenplus" />
             </intent-filter>
         </activity>
 
@@ -103,10 +118,16 @@
         <activity
             android:name=".ProtectedLaunchActivity"
             android:excludeFromRecents="true"
-            android:exported="false"
+            android:exported="true"
             android:noHistory="true"
+            android:permission="io.github.raghavsatyadev.wardenplus.permission.PROTECTED_LAUNCH"
             android:taskAffinity=""
-            android:theme="@style/Theme.WardenPlus.Invisible" />
+            android:theme="@style/Theme.WardenPlus.Invisible">
+            <intent-filter>
+                <action android:name="io.github.raghavsatyadev.wardenplus.action.PROTECTED_LAUNCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- Protected apps group widget; BIND_REMOTEVIEWS keeps its service to the system. -->
         <receiver

@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.view.ViewTreeObserver
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 onboardingStore.markCompleted()
             }
             showContent = true
+            handleAddAppsIntent(intent)
         }
         setContent {
             // Wait for saved config & upgrade auto-complete check before choosing Onboarding vs Home;
@@ -194,6 +196,35 @@ class MainActivity : ComponentActivity() {
         super.onEnterAnimationComplete()
         window.decorView.removeCallbacks(applySetupRefresh)
         applySetupRefresh.run()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAddAppsIntent(intent)
+    }
+
+    private fun handleAddAppsIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "wardenplus" || data.host != "add-apps") return
+        val requested =
+            data.getQueryParameter("packages")
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() && it != packageName }
+                ?.distinct()
+                .orEmpty()
+        if (requested.isEmpty()) return
+        val installed =
+            requested.filter { pkg -> runCatching { packageManager.getPackageInfo(pkg, 0) }.isSuccess }
+        if (installed.isEmpty()) return
+        val existing = targetsVm.targets.value
+        val toAdd = installed.filter { it !in existing }
+        toAdd.forEach { targetsVm.setTarget(it, true) }
+        val msg =
+            if (toAdd.isEmpty()) "All ${installed.size} apps are already in Apps to watch"
+            else "Added ${toAdd.size} app${if (toAdd.size == 1) "" else "s"} to Apps to watch"
+        Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
     }
 
     override fun onStop() {

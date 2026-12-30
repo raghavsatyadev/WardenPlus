@@ -4,8 +4,10 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -175,6 +177,8 @@ class ProtectedLaunchActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pkg = intent.getStringExtra(EXTRA_PACKAGE)
+        val deepLinks = intent.getStringArrayListExtra(EXTRA_DEEP_LINKS).orEmpty()
+        val scannerActivities = intent.getStringArrayListExtra(EXTRA_SCANNER_ACTIVITIES).orEmpty()
         val launch = pkg?.let { packageManager.getLaunchIntentForPackage(it) }
         if (pkg == null || launch == null) {
             handleMissingApp(pkg)
@@ -186,7 +190,7 @@ class ProtectedLaunchActivity : ComponentActivity() {
                 ProtectedLaunchOverlay(
                     state = vm.uiState,
                     onCancel = { vm.cancel() },
-                    onOpenAnyway = { launchTargetAndFinish(launch) },
+                    onOpenAnyway = { launchTargetAndFinish(pkg, launch, deepLinks, scannerActivities) },
                 )
             }
         }
@@ -196,7 +200,7 @@ class ProtectedLaunchActivity : ComponentActivity() {
                 when (event) {
                     is LaunchEvent.LaunchTarget -> {
                         event.toastMessage?.let { toast(it) }
-                        launchTargetAndFinish(launch)
+                        launchTargetAndFinish(pkg, launch, deepLinks, scannerActivities)
                     }
                     LaunchEvent.Cancelled -> finish()
                 }
@@ -232,14 +236,27 @@ class ProtectedLaunchActivity : ComponentActivity() {
         }
     }
 
-    private fun launchTargetAndFinish(launch: Intent) {
-        try {
-            startActivity(
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
-            )
-        } catch (_: RuntimeException) {
-            toast(getString(R.string.launch_not_installed))
-        }
+    private fun launchTargetAndFinish(
+        pkg: String,
+        launch: Intent,
+        deepLinks: List<String>,
+        scannerActivities: List<String>,
+    ) {
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+        val opened =
+            deepLinks.any { uri ->
+                val target = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(pkg).addFlags(flags)
+                packageManager.resolveActivity(target, 0) != null &&
+                    runCatching { startActivity(target) }.isSuccess
+            } ||
+                scannerActivities.any { activity ->
+                    val target = Intent().setComponent(ComponentName(pkg, activity)).addFlags(flags)
+                    val resolved = packageManager.resolveActivity(target, 0)
+                    resolved != null && resolved.activityInfo.exported &&
+                        runCatching { startActivity(target) }.isSuccess
+                } ||
+                runCatching { startActivity(launch.addFlags(flags)) }.isSuccess
+        if (!opened) toast(getString(R.string.launch_not_installed))
         finish()
     }
 
@@ -249,6 +266,8 @@ class ProtectedLaunchActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_PACKAGE = "io.github.raghavsatyadev.wardenplus.extra.LAUNCH_PACKAGE"
+        private const val EXTRA_DEEP_LINKS = "io.github.raghavsatyadev.wardenplus.extra.DEEP_LINKS"
+        private const val EXTRA_SCANNER_ACTIVITIES = "io.github.raghavsatyadev.wardenplus.extra.SCANNER_ACTIVITIES"
 
         fun pendingIntent(context: Context, appWidgetId: Int, packageName: String): PendingIntent =
             PendingIntent.getActivity(
