@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,10 +43,11 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
 
-private val TileShape = RoundedCornerShape(18.dp)
-private val TileIconContainerShape = RoundedCornerShape(16.dp)
-private val TileIconContainer = 56.dp
-private val TileIcon = 46.dp
+internal val TileCornerRadius = 18.dp
+private val TileShape = RoundedCornerShape(TileCornerRadius)
+private val TileIconContainerShape = RoundedCornerShape(14.dp)
+private val TileIconContainer = 52.dp
+private val TileIcon = 42.dp
 private val TileGap = 8.dp
 private val TileMinHeight = 104.dp
 private val WideGridWidth = 400.dp
@@ -125,8 +129,8 @@ internal fun AppTile(
         ) {
             Column(
                 Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                    .align(Alignment.TopCenter)
+                    .padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -158,7 +162,24 @@ private fun AppTileGridSample() {
         .map { AppInfo("sample.$it", it) }
     SectionCard("Apps to watch") {
         AppTileGrid(apps, { it.packageName }) { app, modifier ->
-            AppTile(app.packageName, app.label, icons, onClick = {}, modifier = modifier)
+            AppTile(
+                app.packageName,
+                app.label,
+                icons,
+                onClick = {},
+                modifier = modifier,
+                cornerAction = {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 8.dp, end = 2.dp)
+                            .size(16.dp),
+                    )
+                },
+            )
         }
     }
 }

@@ -26,9 +26,9 @@
     <!-- Signature-only permission so sibling apps signed with the same key (e.g. CashbackPicker)
          can route protected app launches through WardenPlus without exposing it to third parties. -->
     <permission
-        android:name="io.github.raghavsatyadev.wardenplus.permission.PROTECTED_LAUNCH"
+        android:name="${applicationId}.permission.PROTECTED_LAUNCH"
         android:protectionLevel="signature" />
-    <uses-permission android:name="io.github.raghavsatyadev.wardenplus.permission.PROTECTED_LAUNCH" />
+    <uses-permission android:name="${applicationId}.permission.PROTECTED_LAUNCH" />
 
     <!-- List installed apps with labels for the target picker (personal-scope app). -->
     <uses-permission
@@ -120,7 +120,7 @@
             android:excludeFromRecents="true"
             android:exported="true"
             android:noHistory="true"
-            android:permission="io.github.raghavsatyadev.wardenplus.permission.PROTECTED_LAUNCH"
+            android:permission="${applicationId}.permission.PROTECTED_LAUNCH"
             android:taskAffinity=""
             android:theme="@style/Theme.WardenPlus.Invisible">
             <intent-filter>

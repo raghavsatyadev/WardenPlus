@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -284,17 +284,19 @@ private fun TargetAppTile(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(48.dp)
-                        .clip(CircleShape)
+                        .size(width = 32.dp, height = 36.dp)
+                        .clip(RoundedCornerShape(topEnd = TileCornerRadius, bottomStart = 12.dp))
                         .clickable { menuOpen = true }
                         .clearAndSetSemantics {},
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.TopEnd,
                 ) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier
+                            .padding(top = 8.dp, end = 2.dp)
+                            .size(16.dp),
                     )
                 }
             },
