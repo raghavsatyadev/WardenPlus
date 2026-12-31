@@ -21,9 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,6 +44,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.OnEnergy
+import io.github.raghavsatyadev.appkit.energy.fill
 import io.github.raghavsatyadev.wardenplus.R
 
 /**
@@ -68,7 +73,12 @@ fun SetupSection(vm: SetupViewModel, modifier: Modifier = Modifier) {
         recommended.count { it }
     val allDone = state.allDone
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    GlassPanel(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        hue = if (allDone) EnergyHue.Emerald else EnergyHue.Cobalt,
+        glow = { if (allDone) 0.50f else 0.30f },
+    ) {
         Column(Modifier.padding(16.dp)) {
             SetupHeader(
                 allDone = allDone,
@@ -178,13 +188,13 @@ private fun SetupCheckCircle() {
         Modifier
             .size(28.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary),
+            .background(Brush.linearGradient(EnergyHue.Emerald.fill())),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             Icons.Filled.Check,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
+            tint = OnEnergy,
             modifier = Modifier.size(18.dp),
         )
     }
@@ -245,14 +255,14 @@ private fun SetupStep(
 @Composable
 private fun SetupStepBadge(number: Int, done: Boolean) {
     val container by animateColorAsState(
-        targetValue = if (done) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.secondaryContainer,
+        targetValue = if (done) EnergyHue.Emerald.core
+        else MaterialTheme.colorScheme.surfaceContainerHigh,
         animationSpec = colorSpec(),
         label = "badgeContainer",
     )
     val content by animateColorAsState(
-        targetValue = if (done) MaterialTheme.colorScheme.onPrimary
-        else MaterialTheme.colorScheme.onSecondaryContainer,
+        targetValue = if (done) OnEnergy
+        else MaterialTheme.colorScheme.onSurface,
         animationSpec = colorSpec(),
         label = "badgeContent",
     )
@@ -261,7 +271,10 @@ private fun SetupStepBadge(number: Int, done: Boolean) {
         Modifier
             .size(28.dp)
             .clip(CircleShape)
-            .background(container)
+            .then(
+                if (done) Modifier.background(Brush.linearGradient(EnergyHue.Emerald.fill()))
+                else Modifier.background(container),
+            )
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {

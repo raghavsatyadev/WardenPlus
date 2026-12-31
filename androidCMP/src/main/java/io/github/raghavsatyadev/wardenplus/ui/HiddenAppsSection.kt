@@ -21,19 +21,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +43,15 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyCheckbox
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergySwitch
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
 import io.github.raghavsatyadev.wardenplus.AppHideMode
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.ShizukuPackageController
@@ -126,7 +125,7 @@ fun HiddenAppsSection(
                     },
                 )
             }
-            Switch(checked = config.manageHiddenApps, onCheckedChange = null)
+            EnergySwitch(checked = config.manageHiddenApps, onCheckedChange = null)
         }
 
         if (!shizukuReady) {
@@ -200,7 +199,7 @@ fun HiddenAppsSection(
                 config.hiddenPackages.sorted().forEach { pkg ->
                     val label = labelByPkg[pkg] ?: pkg
                     val removedMsg = stringResource(R.string.hidden_apps_removed_snackbar, label)
-                    InputChip(
+                    EnergyChip(
                         selected = false,
                         onClick = {
                             vm.toggleHiddenPackage(pkg, false)
@@ -208,7 +207,6 @@ fun HiddenAppsSection(
                                 vm.toggleHiddenPackage(pkg, true)
                             }
                         },
-                        label = { Text(label) },
                         trailingIcon = {
                             Icon(
                                 Icons.Filled.Close,
@@ -216,7 +214,7 @@ fun HiddenAppsSection(
                                 modifier = Modifier.size(16.dp),
                             )
                         },
-                    )
+                    ) { Text(label) }
                 }
             }
         }
@@ -227,7 +225,7 @@ fun HiddenAppsSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TonalButton(stringResource(R.string.hidden_apps_action_choose)) { showPicker = true }
-            OutlinedButton(onClick = vm::autoDetectRemoteApps, enabled = !busy) {
+            EnergySecondaryButton(onClick = vm::autoDetectRemoteApps, enabled = !busy) {
                 Text(stringResource(R.string.hidden_apps_action_detect))
             }
         }
@@ -237,7 +235,7 @@ fun HiddenAppsSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(
+            EnergySecondaryButton(
                 onClick = {
                     if (config.appHideMode == AppHideMode.DEEP_HIDE) {
                         showDeepHideConfirm = true
@@ -253,7 +251,7 @@ fun HiddenAppsSection(
                     ),
                 )
             }
-            OutlinedButton(
+            EnergySecondaryButton(
                 onClick = vm::manualRestoreHiddenApps,
                 enabled = !busy && shizukuReady && pending.packages.isNotEmpty(),
             ) {
@@ -290,7 +288,7 @@ fun HiddenAppsSection(
 
 @Composable
 private fun HideModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
+    EnergyChip(selected = selected, onClick = onClick) { Text(label) }
 }
 
 @Composable
@@ -330,10 +328,10 @@ private fun DeepHideConfirmDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                TextButton(onClick = dismiss) {
+                EnergyGhostButton(onClick = dismiss) {
                     Text(stringResource(R.string.hidden_apps_deep_confirm_cancel))
                 }
-                Button(
+                EnergyButton(
                     onClick = {
                         confirmed = true
                         dismiss()
@@ -368,10 +366,10 @@ private fun HiddenAppPickerDialog(
         Column(Modifier.padding(16.dp).semantics { paneTitle = title }) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
+            EnergyTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.hidden_apps_picker_search)) },
+                placeholder = stringResource(R.string.hidden_apps_picker_search),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -386,7 +384,7 @@ private fun HiddenAppPickerDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                            EnergyOpenRing(size = 24.dp)
                             Text(
                                 stringResource(R.string.hidden_apps_picker_loading),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -427,7 +425,7 @@ private fun HiddenAppPickerDialog(
                                     .padding(vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Checkbox(checked = checked, onCheckedChange = null)
+                                EnergyCheckbox(checked = checked, onCheckedChange = null)
                                 Spacer(Modifier.width(10.dp))
                                 Column {
                                     Text(app.label)
@@ -438,13 +436,13 @@ private fun HiddenAppPickerDialog(
                                     )
                                 }
                             }
-                            HorizontalDivider()
+                            EnergyDivider()
                         }
                     }
                 }
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = dismiss, modifier = Modifier.align(Alignment.End)) {
+            EnergyGhostButton(onClick = dismiss, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.hidden_apps_picker_done))
             }
         }

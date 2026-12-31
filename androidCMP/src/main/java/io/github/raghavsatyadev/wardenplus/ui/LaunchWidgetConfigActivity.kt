@@ -26,12 +26,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -53,6 +50,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.energyTopBarColors
 import io.github.raghavsatyadev.wardenplus.ConfigStore
 import io.github.raghavsatyadev.wardenplus.LaunchWidgets
 import io.github.raghavsatyadev.wardenplus.R
@@ -166,13 +169,13 @@ private fun LaunchWidgetPicker(
     onOpenWarden: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
+    EnergyScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = ScreenInsets,
         topBar = {
             TopAppBar(
                 windowInsets = TopBarInsets,
                 scrollBehavior = scrollBehavior,
+                colors = energyTopBarColors(),
                 title = {
                     Text(
                         stringResource(R.string.widget_config_title),
@@ -181,13 +184,14 @@ private fun LaunchWidgetPicker(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    EnergyIconButton(onClick = onClose) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.widget_config_close_cd))
                     }
                 },
             )
         },
     ) { inner ->
+        StageLight(hue = { EnergyHue.Emerald }, gain = { 0.30f })
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -258,7 +262,7 @@ private fun EmptyState(onOpenWarden: () -> Unit, modifier: Modifier) {
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onOpenWarden, modifier = Modifier.heightIn(min = 48.dp)) {
+        EnergyButton(onClick = onOpenWarden) {
             Text(stringResource(R.string.widget_config_open_warden))
         }
     }

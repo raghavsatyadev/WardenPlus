@@ -7,7 +7,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,8 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -54,6 +51,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
 import io.github.raghavsatyadev.wardenplus.LaunchShortcuts
 import io.github.raghavsatyadev.wardenplus.LaunchWidgets
 import io.github.raghavsatyadev.wardenplus.ProtectedGroupWidgetProvider
@@ -153,7 +152,7 @@ fun TargetsSection(
                 )
 
                 // Labels resolve just after the watch list is read; avoid flashing raw package names.
-                labels == null -> CircularProgressIndicator(Modifier.size(24.dp))
+                labels == null -> EnergyOpenRing(size = 28.dp)
 
                 else -> {
                     val tiles = labels.toList()
@@ -182,13 +181,9 @@ fun TargetsSection(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            val chooseSource = remember { MutableInteractionSource() }
-            Button(
+            EnergyButton(
                 onClick = { onShowPickerChange(true) },
-                interactionSource = chooseSource,
-                modifier = SetupButtonModifier
-                    .fillMaxWidth()
-                    .pressScale(chooseSource),
+                modifier = SetupButtonModifier.fillMaxWidth(),
             ) {
                 Text(
                     stringResource(

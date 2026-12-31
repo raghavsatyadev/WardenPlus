@@ -20,14 +20,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -40,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.wardenplus.AppConfig
 import io.github.raghavsatyadev.wardenplus.MonitorState
 import io.github.raghavsatyadev.wardenplus.PAUSE_UNTIL_SCREEN_OFF
@@ -286,10 +286,10 @@ internal fun StatusCard(
                 )
                 if (m.missing.isNotEmpty()) {
                     Spacer(Modifier.height(16.dp))
-                    Surface(
-                        color = scheme.surfaceContainerLow,
-                        contentColor = scheme.onSurface,
+                    GlassPanel(
                         shape = RoundedCornerShape(20.dp),
+                        hue = EnergyHue.Gold,
+                        glow = { 0.35f },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(Modifier.padding(16.dp)) {

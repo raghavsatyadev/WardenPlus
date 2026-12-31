@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,11 +32,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.ShizukuStatus
 import io.github.raghavsatyadev.wardenplus.shell.ShellThemeToggleButton
@@ -206,7 +206,7 @@ private fun InlineAppPickerCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        FilledTonalButton(onClick = onChooseApps) {
+        EnergySecondaryButton(onClick = onChooseApps) {
             Text(stringResource(R.string.onboarding_picker_action))
         }
     }
@@ -221,7 +221,14 @@ private fun WardenOnboardingDarkPreview() {
             actions = WardenOnboardingActions(),
             onComplete = {},
             onSkip = {},
-            topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.DARK, onModeChange = {}) },
+            topBarTrailing = {
+                EnergyThemeToggleButton(
+                    mode = AppThemeMode.DARK,
+                    onModeChange = {},
+                    toLightLabel = "Switch to light theme",
+                    toDarkLabel = "Switch to dark theme",
+                )
+            },
         )
     }
 }
@@ -235,7 +242,14 @@ private fun WardenOnboardingLightPreview() {
             actions = WardenOnboardingActions(),
             onComplete = {},
             onSkip = {},
-            topBarTrailing = { ExpressiveThemeToggleButton(mode = AppThemeMode.LIGHT, onModeChange = {}) },
+            topBarTrailing = {
+                EnergyThemeToggleButton(
+                    mode = AppThemeMode.LIGHT,
+                    onModeChange = {},
+                    toLightLabel = "Switch to light theme",
+                    toDarkLabel = "Switch to dark theme",
+                )
+            },
         )
     }
 }

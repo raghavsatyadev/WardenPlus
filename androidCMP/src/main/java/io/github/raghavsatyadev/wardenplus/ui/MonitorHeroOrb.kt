@@ -53,6 +53,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.OnEnergy
+import io.github.raghavsatyadev.appkit.energy.fill
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
@@ -77,8 +82,15 @@ internal fun MonitorHeroOrb(
     openGlyph: ImageVector = WardenTabIcons.ShieldOutline,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val dark = isDarkEnergy
     val isActive = visualState == OrbVisualState.Active || visualState == OrbVisualState.Starting
     val isPaused = visualState == OrbVisualState.Paused
+    val orbHue = when (visualState) {
+        OrbVisualState.Active, OrbVisualState.Starting -> EnergyHue.Emerald
+        OrbVisualState.Paused -> EnergyHue.Gold
+        OrbVisualState.Off -> EnergyHue.Emerald
+        OrbVisualState.SetupIncomplete -> EnergyHue.Cobalt
+    }
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -92,19 +104,19 @@ internal fun MonitorHeroOrb(
 
     val coreBg by animateColorAsState(
         targetValue = when (visualState) {
-            OrbVisualState.Active, OrbVisualState.Starting -> scheme.primary
-            OrbVisualState.Paused -> scheme.secondaryContainer
+            OrbVisualState.Active, OrbVisualState.Starting -> EnergyHue.Emerald.core
+            OrbVisualState.Paused -> EnergyHue.Gold.core
             OrbVisualState.Off -> scheme.surfaceContainerHigh
-            OrbVisualState.SetupIncomplete -> scheme.surfaceContainer
+            OrbVisualState.SetupIncomplete -> scheme.surfaceContainerLow
         },
         animationSpec = AppMotion.effects(),
         label = "orbCoreBg",
     )
     val coreFg by animateColorAsState(
         targetValue = when (visualState) {
-            OrbVisualState.Active, OrbVisualState.Starting -> scheme.onPrimary
-            OrbVisualState.Paused -> scheme.onSecondaryContainer
-            OrbVisualState.Off -> scheme.primary
+            OrbVisualState.Active, OrbVisualState.Starting -> OnEnergy
+            OrbVisualState.Paused -> OnEnergy
+            OrbVisualState.Off -> if (dark) EnergyHue.Emerald.darkInk else EnergyHue.Emerald.ink
             OrbVisualState.SetupIncomplete -> scheme.onSurfaceVariant
         },
         animationSpec = AppMotion.effects(),
@@ -112,31 +124,13 @@ internal fun MonitorHeroOrb(
     )
     val accentRing by animateColorAsState(
         targetValue = when (visualState) {
-            OrbVisualState.Active, OrbVisualState.Starting -> scheme.primary
-            OrbVisualState.Paused -> scheme.secondary
-            OrbVisualState.Off -> scheme.primary.copy(alpha = 0.45f)
-            OrbVisualState.SetupIncomplete -> scheme.outlineVariant
+            OrbVisualState.Active, OrbVisualState.Starting -> EnergyHue.Emerald.high
+            OrbVisualState.Paused -> EnergyHue.Gold.high
+            OrbVisualState.Off -> EnergyHue.Emerald.core.copy(alpha = 0.55f)
+            OrbVisualState.SetupIncomplete -> EnergyHue.Cobalt.core.copy(alpha = 0.45f)
         },
         animationSpec = AppMotion.effects(),
         label = "orbAccentRing",
-    )
-    val badgeBg by animateColorAsState(
-        targetValue = when (visualState) {
-            OrbVisualState.Active, OrbVisualState.Starting -> scheme.primaryContainer
-            OrbVisualState.Paused -> scheme.secondaryContainer
-            else -> scheme.surfaceContainerHigh
-        },
-        animationSpec = AppMotion.effects(),
-        label = "orbBadgeBg",
-    )
-    val badgeFg by animateColorAsState(
-        targetValue = when (visualState) {
-            OrbVisualState.Active, OrbVisualState.Starting -> scheme.onPrimaryContainer
-            OrbVisualState.Paused -> scheme.onSecondaryContainer
-            else -> scheme.onSurfaceVariant
-        },
-        animationSpec = AppMotion.effects(),
-        label = "orbBadgeFg",
     )
 
     // Idle states draw still rings, so nothing ticks for them.
@@ -294,8 +288,18 @@ internal fun MonitorHeroOrb(
                 }
             }
 
-            // Interactive circular orb core with specular inner highlight and spring press.
+            // Interactive volumetric Borealis orb core with specular rim and spring press.
             val orbShape = CircleShape
+            val coreBrush = when {
+                isActive -> Brush.linearGradient(EnergyHue.Emerald.fill())
+                isPaused -> Brush.linearGradient(EnergyHue.Gold.fill())
+                else -> Brush.verticalGradient(
+                    listOf(
+                        coreBg,
+                        if (dark) Color(0xFF0E1216) else Color(0xFFF0F4F8),
+                    ),
+                )
+            }
             Box(
                 modifier = Modifier
                     .size(136.dp)
@@ -305,19 +309,19 @@ internal fun MonitorHeroOrb(
                         scaleY = pressScale * squeeze
                     }
                     .shadow(
-                        elevation = if (isActive) 14.dp else 4.dp,
+                        elevation = if (isActive) 18.dp else 6.dp,
                         shape = orbShape,
                         ambientColor = accentRing,
                         spotColor = accentRing,
                     )
                     .clip(orbShape)
-                    .background(coreBg)
+                    .background(coreBrush)
                     .border(
                         width = 1.5.dp,
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = if (isActive) 0.34f else 0.16f),
-                                accentRing.copy(alpha = if (isActive) 0.12f else 0.28f),
+                                Color.White.copy(alpha = if (isActive) 0.44f else 0.24f),
+                                accentRing.copy(alpha = if (isActive) 0.20f else 0.32f),
                             ),
                         ),
                         shape = orbShape,
@@ -338,14 +342,13 @@ internal fun MonitorHeroOrb(
 
         Spacer(Modifier.height(6.dp))
 
-        // Compact pill status badge beneath the orb.
-        Surface(
-            color = badgeBg,
-            contentColor = badgeFg,
+        // Compact Borealis pill status badge beneath the orb.
+        EnergyBadge(
+            hue = orbHue,
+            filled = isActive,
             shape = CircleShape,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {

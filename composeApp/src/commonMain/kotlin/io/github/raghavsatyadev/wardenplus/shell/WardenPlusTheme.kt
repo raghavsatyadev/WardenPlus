@@ -1,36 +1,62 @@
 package io.github.raghavsatyadev.wardenplus.shell
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import com.russhwolf.settings.Settings
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.energyDarkColorScheme
+import io.github.raghavsatyadev.appkit.energy.energyLightColorScheme
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.BrandPalette
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveAppTheme
-import io.github.raghavsatyadev.appkit.theme.ui.brandColorScheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** WardenPlus colours: the owl's steel blue from the icon, a calm slate and the "protected" green. */
+private val WardenHue = EnergyHue.Emerald
+
+private val WardenDarkScheme =
+  energyDarkColorScheme(
+    hue = WardenHue,
+    secondary = EnergyHue.Cobalt,
+    tertiary = EnergyHue.Gold,
+  )
+
+private val WardenLightScheme =
+  energyLightColorScheme(
+    hue = WardenHue,
+    secondary = EnergyHue.Cobalt,
+    tertiary = EnergyHue.Gold,
+  )
+
+/** Kept for compatibility with any caller referencing WardenPlusPalette. */
 val WardenPlusPalette =
   BrandPalette(
-    primaryLight = Color(0xFF005F9D),
-    primaryDark = Color(0xFF91CDFF),
-    secondaryLight = Color(0xFF446274),
-    secondaryDark = Color(0xFFAACBDE),
-    tertiaryLight = Color(0xFF2E7D5B),
-    tertiaryDark = Color(0xFF93D5AE),
+    primaryLight = EnergyHue.Emerald.ink,
+    primaryDark = EnergyHue.Emerald.darkInk,
+    secondaryLight = EnergyHue.Cobalt.ink,
+    secondaryDark = EnergyHue.Cobalt.darkInk,
+    tertiaryLight = EnergyHue.Gold.ink,
+    tertiaryDark = EnergyHue.Gold.darkInk,
   )
 
 /**
- * The app theme. Only Dark and Light: the user picks one and it sticks, whatever the phone uses.
- * [ExpressiveAppTheme] also follows the system bars and plays the circular reveal on a switch.
+ * Google AI-Era Borealis theme for WardenPlus: pure `#000000`/`#FFFFFF` canvas with Emerald shield
+ * signature hue, Cobalt owl secondary, Gold pause/setup accents, Google Sans Flex typography, and
+ * 3-leg circular theme reveal.
  */
 @Composable
 fun WardenPlusTheme(mode: AppThemeMode, content: @Composable () -> Unit) {
-  val scheme = remember(mode) { brandColorScheme(WardenPlusPalette, mode.isDark) }
-  ExpressiveAppTheme(mode = mode, palette = WardenPlusPalette, colorScheme = scheme, content = content)
+  CompositionLocalProvider(LocalAppEnergyHue provides WardenHue) {
+    ExpressiveAppTheme(
+      mode = mode,
+      palette = WardenPlusPalette,
+      colorScheme = if (mode.isDark) WardenDarkScheme else WardenLightScheme,
+      content = content,
+    )
+  }
 }
 
 /**

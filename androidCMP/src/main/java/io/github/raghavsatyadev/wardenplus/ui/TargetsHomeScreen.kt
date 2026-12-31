@@ -23,9 +23,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -46,6 +45,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
 import io.github.raghavsatyadev.wardenplus.R
@@ -133,23 +136,31 @@ private fun HomeActionTile(
     modifier: Modifier = Modifier,
 ) {
     val source = remember { MutableInteractionSource() }
-    Surface(
-        onClick = onClick,
-        interactionSource = source,
+    val iconTint = if (isDarkEnergy) EnergyHue.Emerald.darkInk else EnergyHue.Emerald.ink
+    GlassPanel(
         shape = HomeActionTileShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        hue = EnergyHue.Emerald,
+        glow = { 0.25f },
         modifier = modifier
             .pressScale(source)
             .heightIn(min = 68.dp)
+            .clip(HomeActionTileShape)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics { contentDescription = description },
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
             Spacer(Modifier.height(6.dp))
             Text(
                 text = label,
@@ -240,7 +251,7 @@ internal fun ChooseHomeScreenAppDialog(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(
+            EnergyGhostButton(
                 onClick = dismiss,
                 modifier = Modifier
                     .align(Alignment.End)
@@ -290,7 +301,7 @@ internal fun ManualWidgetStepsDialog(onClosed: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = dismiss, modifier = Modifier.align(Alignment.End)) {
+            EnergyGhostButton(onClick = dismiss, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.widget_manual_done))
             }
         }

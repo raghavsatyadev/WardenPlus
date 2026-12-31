@@ -20,11 +20,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +36,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.SessionRecord
 
@@ -78,7 +79,7 @@ fun ActivitySection(vm: MainViewModel, modifier: Modifier = Modifier) {
         } else {
             Column {
                 head.forEachIndexed { i, record ->
-                    if (i > 0) HorizontalDivider()
+                    if (i > 0) EnergyDivider()
                     SessionRow(record, now)
                 }
                 if (tail.isNotEmpty()) {
@@ -89,7 +90,7 @@ fun ActivitySection(vm: MainViewModel, modifier: Modifier = Modifier) {
                     ) {
                         Column {
                             tail.forEach { record ->
-                                HorizontalDivider()
+                                EnergyDivider()
                                 SessionRow(record, now)
                             }
                         }
@@ -104,7 +105,7 @@ fun ActivitySection(vm: MainViewModel, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (tail.isNotEmpty()) {
-                TextButton(onClick = { expanded = !expanded }) {
+                EnergyGhostButton(onClick = { expanded = !expanded }) {
                     Text(
                         stringResource(
                             if (expanded) R.string.main_activity_show_less
@@ -113,7 +114,7 @@ fun ActivitySection(vm: MainViewModel, modifier: Modifier = Modifier) {
                     )
                 }
             }
-            TextButton(
+            EnergyGhostButton(
                 onClick = {
                     val cleared = vm.clearActivity()
                     offerUndo(snackbar, scope, clearedMessage, undoLabel) { vm.restoreActivity(cleared) }
@@ -156,15 +157,13 @@ private fun SessionRow(record: SessionRecord, now: Long) {
                 modifier = Modifier.weight(1f),
             )
             if (record.recovered) {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                EnergyBadge(
+                    hue = EnergyHue.Emerald,
                     shape = RoundedCornerShape(8.dp),
                 ) {
                     Text(
                         stringResource(R.string.main_activity_recovered),
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
             }

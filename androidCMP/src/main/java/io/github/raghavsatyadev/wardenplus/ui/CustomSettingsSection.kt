@@ -16,16 +16,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +36,13 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergySwitch
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
 import io.github.raghavsatyadev.wardenplus.CustomSettingPresets
 import io.github.raghavsatyadev.wardenplus.CustomSettingRule
 import io.github.raghavsatyadev.wardenplus.R
@@ -95,7 +95,7 @@ fun CustomSettingsSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = config.manageCustomSettings, onCheckedChange = null)
+            EnergySwitch(checked = config.manageCustomSettings, onCheckedChange = null)
         }
 
         if (config.customSettings.isNotEmpty()) {
@@ -123,7 +123,7 @@ fun CustomSettingsSection(
                             )
                         }
                     }
-                    IconButton(
+                    EnergyIconButton(
                         onClick = {
                             vm.removeCustomSetting(rule.id)
                             offerUndo(snackbar, scope, removedMsg, undoLabel) {
@@ -138,7 +138,7 @@ fun CustomSettingsSection(
                         )
                     }
                 }
-                HorizontalDivider()
+                EnergyDivider()
             }
         }
 
@@ -154,13 +154,13 @@ fun CustomSettingsSection(
             Spacer(Modifier.height(4.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 availablePresets.forEach { preset ->
-                    SuggestionChip(
+                    EnergyChip(
+                        selected = false,
                         onClick = { vm.addCustomSetting(preset) },
-                        label = { Text("+ ${preset.label}") },
-                    )
+                    ) { Text("+ ${preset.label}") }
                 }
             }
         }
@@ -218,49 +218,45 @@ private fun AddCustomSettingDialog(
                 Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SettingTable.entries.forEach { t ->
-                        FilterChip(selected = table == t, onClick = { table = t }, label = { Text(t.name) })
+                        EnergyChip(selected = table == t, onClick = { table = t }) { Text(t.name) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
+                EnergyTextField(
                     value = key,
                     onValueChange = { key = it },
-                    label = { Text(stringResource(R.string.custom_settings_key_label)) },
-                    placeholder = { Text(stringResource(R.string.custom_settings_key_placeholder)) },
+                    label = stringResource(R.string.custom_settings_key_label),
+                    placeholder = stringResource(R.string.custom_settings_key_placeholder),
                     isError = showKeyError,
                     supportingText = when {
-                        keyReserved -> {
-                            { Text(stringResource(R.string.custom_settings_key_reserved)) }
-                        }
-                        showKeyError -> {
-                            { Text(stringResource(R.string.custom_settings_key_invalid)) }
-                        }
+                        keyReserved -> stringResource(R.string.custom_settings_key_reserved)
+                        showKeyError -> stringResource(R.string.custom_settings_key_invalid)
                         else -> null
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
+                EnergyTextField(
                     value = value,
                     onValueChange = { value = it },
-                    label = { Text(stringResource(R.string.custom_settings_value_label)) },
+                    label = stringResource(R.string.custom_settings_value_label),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
+                EnergyTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text(stringResource(R.string.custom_settings_label_label)) },
+                    label = stringResource(R.string.custom_settings_label_label),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = dismiss) { Text(stringResource(R.string.custom_settings_cancel)) }
-                TextButton(
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                EnergyGhostButton(onClick = dismiss) { Text(stringResource(R.string.custom_settings_cancel)) }
+                EnergyButton(
                     enabled = keyValid,
                     onClick = {
                         addedRule = CustomSettingRule(

@@ -8,12 +8,14 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,19 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +43,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.wardenplus.PauseLength
 import io.github.raghavsatyadev.wardenplus.R
 
@@ -83,18 +84,23 @@ internal fun PauseButton(modifier: Modifier, onPause: (PauseLength) -> Unit) {
 /** One-time nudge to run the self-test, so the user sees it work before they need it. */
 @Composable
 internal fun TestHint(onTest: () -> Unit, onDismiss: () -> Unit) {
-    // A tonal container, not a faint tint of the content colour: it reads the same in light and dark.
-    Surface(
+    GlassPanel(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(20.dp),
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.main_test_hint), style = MaterialTheme.typography.bodyMedium)
-            Row(Modifier.align(Alignment.End)) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.main_test_hint_dismiss)) }
-                TextButton(onClick = onTest) { Text(stringResource(R.string.main_test_hint_run)) }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                EnergySecondaryButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.main_test_hint_dismiss))
+                }
+                EnergyButton(onClick = onTest, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.main_test_hint_run))
+                }
             }
         }
     }
@@ -107,22 +113,18 @@ internal fun StatusButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val source = remember { MutableInteractionSource() }
-    Button(
+    EnergyButton(
         onClick = onClick,
         enabled = enabled,
-        interactionSource = source,
-        modifier = modifier.pressScale(source),
+        modifier = modifier,
     ) { Text(label) }
 }
 
 @Composable
 internal fun StatusOutlinedButton(label: String, modifier: Modifier, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    OutlinedButton(
+    EnergySecondaryButton(
         onClick = onClick,
-        interactionSource = source,
-        modifier = modifier.pressScale(source),
+        modifier = modifier,
     ) { Text(label) }
 }
 
@@ -164,19 +166,19 @@ internal fun ProblemCallout(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    val onError = MaterialTheme.colorScheme.onErrorContainer
-    Surface(
+    val coralInk = if (isDarkEnergy) EnergyHue.Coral.darkInk else EnergyHue.Coral.ink
+    GlassPanel(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.errorContainer,
-        contentColor = onError,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
+        hue = EnergyHue.Coral,
+        glow = { 0.45f },
     ) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                // Decorative: the text beside it says everything.
                 Icon(
                     Icons.Filled.Warning,
                     contentDescription = null,
+                    tint = coralInk,
                     modifier = Modifier
                         .padding(top = 2.dp)
                         .size(20.dp),
@@ -185,10 +187,10 @@ internal fun ProblemCallout(
                 Text(text, style = MaterialTheme.typography.bodyMedium)
             }
             if (actionLabel != null && onAction != null) {
-                TextButton(
+                EnergyGhostButton(
                     onClick = onAction,
+                    danger = true,
                     modifier = Modifier.align(Alignment.End),
-                    colors = ButtonDefaults.textButtonColors(contentColor = onError),
                 ) { Text(actionLabel) }
             }
         }
@@ -217,9 +219,12 @@ internal fun StatusSurface(
 ) {
     val container by animateColorAsState(containerTarget, colorSpec(), label = "statusContainer")
     val contentColor by animateColorAsState(contentTarget, colorSpec(), label = "statusContent")
-    Card(
+    GlassPanel(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = contentColor),
-        content = content,
-    )
+        shape = RoundedCornerShape(24.dp),
+        color = container,
+        contentColor = contentColor,
+    ) {
+        Column(content = content)
+    }
 }

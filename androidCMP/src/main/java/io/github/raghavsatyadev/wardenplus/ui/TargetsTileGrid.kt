@@ -1,6 +1,7 @@
 package io.github.raghavsatyadev.wardenplus.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
 
@@ -106,12 +106,8 @@ internal fun AppTile(
     cornerAction: (@Composable BoxScope.() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    // Lighter than the card or dialog it sits on, in both themes, so the tile reads as raised.
-    val scheme = MaterialTheme.colorScheme
-    val tileColor = if (scheme.surface.luminance() < 0.5f) scheme.surfaceBright else scheme.surfaceContainerLowest
-    Surface(
+    GlassPanel(
         shape = TileShape,
-        color = tileColor,
         modifier = modifier
             .pressScale(interactionSource)
             .heightIn(min = TileMinHeight),
@@ -134,10 +130,14 @@ internal fun AppTile(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Surface(shape = TileIconContainerShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Box(Modifier.size(TileIconContainer), contentAlignment = Alignment.Center) {
-                        AppIcon(icons, packageName, label, TileIcon)
-                    }
+                Box(
+                    Modifier
+                        .size(TileIconContainer)
+                        .clip(TileIconContainerShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppIcon(icons, packageName, label, TileIcon)
                 }
                 Text(
                     label,

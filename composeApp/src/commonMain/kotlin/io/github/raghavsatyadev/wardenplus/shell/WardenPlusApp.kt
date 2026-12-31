@@ -7,10 +7,10 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,6 +26,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -37,13 +38,14 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.raghavsatyadev.appkit.components.OverflowMenu
 import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
 import io.github.raghavsatyadev.appkit.motion.LocalReduceMotion
 import io.github.raghavsatyadev.appkit.nav3.NavTransitions
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.SystemBarsFollow
 import io.github.raghavsatyadev.appkit.theme.ThemeRevealHost
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.appkit.updater.AppUpdates
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateSettingsRow
@@ -250,7 +252,7 @@ fun WardenPlusApp(
 @Composable
 fun ShellThemeToggleButton(modifier: Modifier = Modifier) {
   val shell = LocalShellController.current
-  ExpressiveThemeToggleButton(
+  EnergyThemeToggleButton(
     mode = shell.mode,
     onModeChange = shell.onModeChange,
     toLightLabel = stringResource(Res.string.shell_to_light),
@@ -267,9 +269,9 @@ fun ShellThemeToggleButton(modifier: Modifier = Modifier) {
 fun RowScope.ShellTopBarActions(extra: List<OverflowMenuItem> = emptyList()) {
   val shell = LocalShellController.current
   val settings = stringResource(Res.string.shell_settings)
-  ShellThemeToggleButton()
+  ShellThemeToggleButton(modifier = Modifier.padding(end = 4.dp))
   if (extra.isEmpty()) {
-    IconButton(onClick = shell.openSettings) {
+    EnergyIconButton(onClick = shell.openSettings, modifier = Modifier.padding(end = 8.dp)) {
       Icon(Icons.Filled.Settings, contentDescription = settings)
     }
   } else {

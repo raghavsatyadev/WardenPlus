@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -27,15 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.FloatingToolbarExitDirection
-import androidx.compose.material3.FloatingToolbarScrollBehavior
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -65,12 +58,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.raghavsatyadev.appkit.components.FloatingTab
-import io.github.raghavsatyadev.appkit.components.FloatingTabBar
 import io.github.raghavsatyadev.appkit.components.LocalTabBarInset
 import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
 import io.github.raghavsatyadev.appkit.components.TabBarInset
+import io.github.raghavsatyadev.appkit.energy.EnergyDockItem
+import io.github.raghavsatyadev.appkit.energy.EnergyFloatingDock
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyNavRail
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySnackbarHost
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.energyTopBarColors
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.wardenplus.MonitorState
 import io.github.raghavsatyadev.wardenplus.MonitorStatus
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.shell.LocalShellController
@@ -172,16 +173,12 @@ internal fun MainScreen(
     }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val tabBarScroll = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
-        FloatingToolbarExitDirection.Bottom,
-    )
     // Each tab keeps its own place: a shared state opened Activity and Rules mid-page.
     val tabScrolls = MainTab.entries.map { key(it) { rememberScrollState() } }
     val tabScroll = tabScrolls[activeTab.ordinal]
     // The bar tints itself from the scrolled distance, so hand it the new tab's.
     LaunchedEffect(tabScroll) {
         scrollBehavior.state.contentOffset = -tabScroll.value.toFloat()
-        tabBarScroll.state.offset = 0f
     }
 
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -198,6 +195,16 @@ internal fun MainScreen(
     }
 
     val shell = LocalShellController.current
+    val appHue = LocalAppEnergyHue.current
+    val stageHue = when {
+        activeTab == MainTab.PROTECT && monitorState is MonitorState.Protecting -> EnergyHue.Emerald
+        activeTab == MainTab.PROTECT && monitorState is MonitorState.Watching -> EnergyHue.Emerald
+        activeTab == MainTab.PROTECT && monitorState is MonitorState.Paused -> EnergyHue.Gold
+        activeTab == MainTab.PROTECT -> EnergyHue.Cobalt
+        activeTab == MainTab.APPS -> EnergyHue.Cobalt
+        activeTab == MainTab.RULES -> EnergyHue.Emerald
+        else -> appHue
+    }
 
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
@@ -208,19 +215,17 @@ internal fun MainScreen(
                 )
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Scaffold(
-                    modifier = Modifier
-                        .nestedScroll(scrollBehavior.nestedScrollConnection)
-                        .then(if (isLandscape) Modifier else Modifier.nestedScroll(tabBarScroll)),
-                    contentWindowInsets = scaffoldInsets,
+                EnergyScaffold(
+                    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                     topBar = {
                         TopAppBar(
                             windowInsets = topBarInsets,
                             scrollBehavior = scrollBehavior,
+                            colors = energyTopBarColors(),
                             title = {
                                 Text(
                                     stringResource(R.string.app_name),
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Bold,
                                     modifier = Modifier.semantics { heading() },
                                 )
                             },
@@ -234,93 +239,96 @@ internal fun MainScreen(
                         )
                     },
                     snackbarHost = {
-                        SnackbarHost(
+                        EnergySnackbarHost(
                             hostState = snackbarHost,
                             modifier = Modifier.padding(bottom = bottomBarInset),
                         )
                     },
                 ) { inner ->
-                    CompositionLocalProvider(
-                        LocalSnackbarHostState provides snackbarHost,
-                        LocalTabBarInset provides bottomBarInset,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(inner)
-                                .verticalScroll(tabScroll),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                    Box(Modifier.fillMaxSize()) {
+                        StageLight(hue = { stageHue }, gain = { 0.36f })
+                        CompositionLocalProvider(
+                            LocalSnackbarHostState provides snackbarHost,
+                            LocalTabBarInset provides bottomBarInset,
                         ) {
                             Column(
                                 modifier = Modifier
-                                    .widthIn(max = ContentMaxWidth)
-                                    .fillMaxWidth()
-                                    .padding(
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                        top = 8.dp,
-                                        bottom = bottomBarInset + 8.dp,
-                                    ),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    .fillMaxSize()
+                                    .padding(inner)
+                                    .verticalScroll(tabScroll),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                when (activeTab) {
-                                    MainTab.PROTECT -> {
-                                        // VPN-style centerpiece monitor orb + status + inline setup when needed.
-                                        StatusCard(
-                                            state = monitorState,
-                                            config = config,
-                                            setup = setup,
-                                            lastRecord = records.firstOrNull(),
-                                            onStart = {
-                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                                    !setup.notificationsAllowed
-                                                ) {
-                                                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                                } else {
+                                Column(
+                                    modifier = Modifier
+                                        .widthIn(max = ContentMaxWidth)
+                                        .fillMaxWidth()
+                                        .padding(
+                                            start = 16.dp,
+                                            end = 16.dp,
+                                            top = 8.dp,
+                                            bottom = bottomBarInset + 8.dp,
+                                        ),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    when (activeTab) {
+                                        MainTab.PROTECT -> {
+                                            // VPN-style centerpiece monitor orb + status + inline setup when needed.
+                                            StatusCard(
+                                                state = monitorState,
+                                                config = config,
+                                                setup = setup,
+                                                lastRecord = records.firstOrNull(),
+                                                onStart = {
+                                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                        !setup.notificationsAllowed
+                                                    ) {
+                                                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                                    } else {
+                                                        haptics.confirm()
+                                                        vm.setMonitor(true)
+                                                    }
+                                                },
+                                                onStop = {
                                                     haptics.confirm()
-                                                    vm.setMonitor(true)
-                                                }
-                                            },
-                                            onStop = {
-                                                haptics.confirm()
-                                                vm.setMonitor(false)
-                                            },
-                                            onPause = { haptics.confirm(); vm.pause(it) },
-                                            onResume = vm::resumeNow,
-                                            onMissingStep = onMissingStep,
-                                            showTestHint = selfTestSuggested == false,
-                                            onTest = vm::requestSelfTest,
-                                            onDismissTestHint = vm::markSelfTestSuggested,
-                                            onOpenRules = { activeTab = MainTab.RULES },
-                                        )
+                                                    vm.setMonitor(false)
+                                                },
+                                                onPause = { haptics.confirm(); vm.pause(it) },
+                                                onResume = vm::resumeNow,
+                                                onMissingStep = onMissingStep,
+                                                showTestHint = selfTestSuggested == false,
+                                                onTest = vm::requestSelfTest,
+                                                onDismissTestHint = vm::markSelfTestSuggested,
+                                                onOpenRules = { activeTab = MainTab.RULES },
+                                            )
 
-                                        // Show inline setup only while a required grant is missing.
-                                        if (!setup.requiredComplete) {
+                                            // Show inline setup only while a required grant is missing.
+                                            if (!setup.requiredComplete) {
+                                                SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
+                                            }
+                                        }
+
+                                        MainTab.APPS -> {
+                                            TargetsSection(
+                                                targetsVm,
+                                                showPicker = showAppPicker,
+                                                onShowPickerChange = { showAppPicker = it },
+                                            )
+                                        }
+
+                                        MainTab.RULES -> {
+                                            ProtectionsSection(
+                                                vm,
+                                                showServicePicker = showServicePicker,
+                                                onShowServicePickerChange = { showServicePicker = it },
+                                            )
+                                            HiddenAppsSection(vm, targetsVm)
+                                            CustomSettingsSection(vm)
+                                        }
+
+                                        MainTab.ACTIVITY -> {
+                                            ActivitySection(vm)
                                             SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
                                         }
-                                    }
-
-                                    MainTab.APPS -> {
-                                        TargetsSection(
-                                            targetsVm,
-                                            showPicker = showAppPicker,
-                                            onShowPickerChange = { showAppPicker = it },
-                                        )
-                                    }
-
-                                    MainTab.RULES -> {
-                                        ProtectionsSection(
-                                            vm,
-                                            showServicePicker = showServicePicker,
-                                            onShowServicePickerChange = { showServicePicker = it },
-                                        )
-                                        HiddenAppsSection(vm, targetsVm)
-                                        CustomSettingsSection(vm)
-                                    }
-
-                                    MainTab.ACTIVITY -> {
-                                        ActivitySection(vm)
-                                        SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
                                     }
                                 }
                             }
@@ -332,8 +340,10 @@ internal fun MainScreen(
                     MainNavigationBar(
                         activeTab = activeTab,
                         onSelectTab = { activeTab = it },
-                        scrollBehavior = tabBarScroll,
-                        modifier = Modifier.align(Alignment.BottomCenter),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 12.dp),
                     )
                 }
             }
@@ -349,27 +359,30 @@ internal fun MainScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MainNavigationBar(
     activeTab: MainTab,
     onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
-    scrollBehavior: FloatingToolbarScrollBehavior? = null,
 ) {
-    val tabs = MainTab.entries.map { tab ->
-        FloatingTab(
+    val items = MainTab.entries.map { tab ->
+        EnergyDockItem(
             label = stringResource(tab.labelRes),
-            icon = tab.icon,
-            selectedIcon = tab.selectedIcon,
+            hue = if (tab == MainTab.APPS) EnergyHue.Cobalt else EnergyHue.Emerald,
+            icon = { selected ->
+                Icon(
+                    imageVector = if (selected) tab.selectedIcon else tab.icon,
+                    contentDescription = null,
+                )
+            },
         )
     }
-    FloatingTabBar(
-        tabs = tabs,
+    EnergyFloatingDock(
+        items = items,
         selectedIndex = activeTab.ordinal,
         onSelect = { index -> onSelectTab(MainTab.entries[index]) },
+        showLabels = true,
         modifier = modifier,
-        scrollBehavior = scrollBehavior,
     )
 }
 
@@ -395,37 +408,25 @@ internal fun MainNavigationRail(
     onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    NavigationRail(
-        modifier = modifier.fillMaxHeight(),
-        windowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Vertical + WindowInsetsSides.Start,
-        ),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            MainTab.entries.forEach { tab ->
-                val selected = tab == activeTab
-                val label = stringResource(tab.labelRes)
-                NavigationRailItem(
-                    selected = selected,
-                    onClick = { onSelectTab(tab) },
-                    icon = {
-                        Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.icon,
-                            contentDescription = null,
-                        )
-                    },
-                    label = { Text(label, maxLines = 1) },
+    val items = MainTab.entries.map { tab ->
+        EnergyDockItem(
+            label = stringResource(tab.labelRes),
+            hue = if (tab == MainTab.APPS) EnergyHue.Cobalt else EnergyHue.Emerald,
+            icon = { selected ->
+                Icon(
+                    imageVector = if (selected) tab.selectedIcon else tab.icon,
+                    contentDescription = null,
                 )
-            }
-        }
+            },
+        )
     }
+    EnergyNavRail(
+        items = items,
+        selectedIndex = activeTab.ordinal,
+        onSelect = { index -> onSelectTab(MainTab.entries[index]) },
+        expanded = false,
+        modifier = modifier.fillMaxHeight(),
+    )
 }
 
 @Preview(name = "Main navigation rail dark", showBackground = true, heightDp = 360)

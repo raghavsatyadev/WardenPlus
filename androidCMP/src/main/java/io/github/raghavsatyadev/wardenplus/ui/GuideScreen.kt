@@ -1,20 +1,20 @@
 package io.github.raghavsatyadev.wardenplus.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.annotation.StringRes
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,14 +30,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -53,6 +48,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.OnEnergy
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.energyTopBarColors
+import io.github.raghavsatyadev.appkit.energy.fill
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
@@ -173,13 +178,13 @@ fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit
     // Back handling is owned by WardenPlusApp's NavDisplay.
     // Same scroll-edge cue as the main bar: it tints only once cards scroll under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
+    EnergyScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = ScreenInsets,
         topBar = {
             TopAppBar(
                 windowInsets = TopBarInsets,
                 scrollBehavior = scrollBehavior,
+                colors = energyTopBarColors(),
                 title = {
                     Text(
                         stringResource(R.string.guide_title),
@@ -188,7 +193,7 @@ fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    EnergyIconButton(onClick = onClose) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.guide_close_cd),
@@ -198,6 +203,7 @@ fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit
             )
         },
     ) { inner ->
+        StageLight(hue = { EnergyHue.Emerald }, gain = { 0.30f })
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -210,15 +216,12 @@ fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit
                 GuideCard(section, onReportProblem, Modifier.widthIn(max = ContentMaxWidth))
             }
             item(key = "done") {
-                val source = remember { MutableInteractionSource() }
-                Button(
+                EnergyButton(
                     onClick = onClose,
-                    interactionSource = source,
                     modifier = Modifier
                         .widthIn(max = ContentMaxWidth)
                         .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                        .pressScale(source),
+                        .padding(bottom = 16.dp),
                 ) { Text(stringResource(R.string.guide_done)) }
             }
         }
@@ -253,14 +256,11 @@ private fun GuideCard(section: GuideSection, onReportProblem: () -> Unit, modifi
 /** Tinted, bordered card with a check badge: the guide's one must-read. */
 @Composable
 private fun HighlightCard(title: String, modifier: Modifier, content: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Card(
+    GlassPanel(
         modifier = modifier.fillMaxWidth(),
-        border = BorderStroke(2.dp, scheme.primary),
-        colors = CardDefaults.cardColors(
-            containerColor = scheme.primaryContainer,
-            contentColor = scheme.onPrimaryContainer,
-        ),
+        shape = RoundedCornerShape(24.dp),
+        hue = EnergyHue.Emerald,
+        glow = { 0.55f },
     ) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -269,13 +269,13 @@ private fun HighlightCard(title: String, modifier: Modifier, content: @Composabl
                     Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(scheme.primary),
+                        .background(Brush.linearGradient(EnergyHue.Emerald.fill())),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Filled.Check,
                         contentDescription = null,
-                        tint = scheme.onPrimary,
+                        tint = OnEnergy,
                         modifier = Modifier.size(24.dp),
                     )
                 }
@@ -296,6 +296,7 @@ private fun HighlightCard(title: String, modifier: Modifier, content: @Composabl
 @Composable
 private fun GuideBody(section: GuideSection, onReportProblem: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val accentInk = if (isDarkEnergy) EnergyHue.Emerald.darkInk else EnergyHue.Emerald.ink
     Column {
         section.lead?.let {
             Text(
@@ -303,14 +304,14 @@ private fun GuideBody(section: GuideSection, onReportProblem: () -> Unit) {
                 style = if (section.highlight) MaterialTheme.typography.bodyLarge
                 else MaterialTheme.typography.bodyMedium,
                 fontWeight = if (section.highlight) FontWeight.SemiBold else null,
-                color = if (section.highlight) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                color = if (section.highlight) scheme.onSurface else scheme.onSurfaceVariant,
             )
             if (section.items.isNotEmpty()) Spacer(Modifier.height(8.dp))
         }
         section.items.forEachIndexed { i, item ->
             val text = stringResource(item)
             when {
-                section.highlight -> GuideIconLine(Icons.Filled.CheckCircle, scheme.primary, text)
+                section.highlight -> GuideIconLine(Icons.Filled.CheckCircle, accentInk, text)
                 else -> GuideLine(
                     marker = if (section.numbered) "${i + 1}." else "\u2022",
                     text = text,
@@ -327,7 +328,7 @@ private fun GuideBody(section: GuideSection, onReportProblem: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             GuideIconLine(
                 Icons.Filled.Info,
-                if (section.highlight) scheme.onPrimaryContainer else scheme.primary,
+                accentInk,
                 stringResource(it),
                 style = MaterialTheme.typography.bodySmall,
             )

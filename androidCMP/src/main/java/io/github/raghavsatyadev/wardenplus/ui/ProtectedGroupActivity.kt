@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -39,11 +38,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -54,6 +50,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -69,6 +67,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.OnEnergy
+import io.github.raghavsatyadev.appkit.energy.fill
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
 import io.github.raghavsatyadev.wardenplus.ProtectedLaunchActivity
@@ -199,12 +203,10 @@ private fun ProtectedGroupPanel(
 ) {
     val title = stringResource(R.string.widget_group_label)
     val scheme = MaterialTheme.colorScheme
-    Surface(
+    GlassPanel(
         shape = FolderPanelShape,
-        color = scheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.45f)),
+        hue = EnergyHue.Emerald,
+        glow = { 0.45f },
         modifier = modifier
             .fillMaxWidth()
             .semantics { paneTitle = title },
@@ -216,18 +218,19 @@ private fun ProtectedGroupPanel(
                     .padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = FolderBadgeShape,
-                    color = scheme.primaryContainer,
-                    contentColor = scheme.onPrimaryContainer,
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .clip(FolderBadgeShape)
+                        .background(Brush.linearGradient(EnergyHue.Emerald.fill())),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = OnboardingIcons.Shield,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    Icon(
+                        imageVector = OnboardingIcons.Shield,
+                        contentDescription = null,
+                        tint = OnEnergy,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -249,14 +252,14 @@ private fun ProtectedGroupPanel(
                         )
                     }
                 }
-                IconButton(onClick = onManage) {
+                EnergyIconButton(onClick = onManage) {
                     Icon(
                         imageVector = Icons.Filled.Settings,
                         contentDescription = stringResource(R.string.widget_group_manage),
                         tint = scheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = onClose) {
+                EnergyIconButton(onClick = onClose) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.widget_group_close),
@@ -264,7 +267,7 @@ private fun ProtectedGroupPanel(
                     )
                 }
             }
-            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.35f))
+            EnergyDivider()
             // Shrinks to fit (landscape, large text) so the header stays visible.
             Column(
                 modifier = Modifier

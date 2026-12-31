@@ -25,11 +25,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -47,6 +45,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
 import io.github.raghavsatyadev.wardenplus.Protection
 import io.github.raghavsatyadev.wardenplus.R
 import io.github.raghavsatyadev.wardenplus.SelfTestResult
@@ -143,18 +144,17 @@ private fun ConfirmBody(onConfirm: () -> Unit, onCancel: () -> Unit) {
     Spacer(Modifier.height(16.dp))
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
     ) {
-        TextButton(onClick = onCancel) { Text(stringResource(R.string.main_selftest_cancel)) }
-        Spacer(Modifier.width(8.dp))
-        TextButton(onClick = onConfirm) { Text(stringResource(R.string.main_selftest_run)) }
+        EnergyGhostButton(onClick = onCancel) { Text(stringResource(R.string.main_selftest_cancel)) }
+        EnergyButton(onClick = onConfirm) { Text(stringResource(R.string.main_selftest_run)) }
     }
 }
 
 @Composable
 private fun RunningBody() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+        EnergyOpenRing(size = 28.dp)
         Spacer(Modifier.width(16.dp))
         Text(
             stringResource(R.string.main_selftest_running),
@@ -209,9 +209,9 @@ private fun DoneRow(onDone: () -> Unit, onReport: (() -> Unit)? = null) {
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
     ) {
         if (onReport != null) {
-            TextButton(onClick = onReport) { Text(stringResource(R.string.report_problem)) }
+            EnergyGhostButton(onClick = onReport) { Text(stringResource(R.string.report_problem)) }
         }
-        TextButton(onClick = onDone) { Text(stringResource(R.string.main_selftest_done)) }
+        EnergyButton(onClick = onDone) { Text(stringResource(R.string.main_selftest_done)) }
     }
 }
 

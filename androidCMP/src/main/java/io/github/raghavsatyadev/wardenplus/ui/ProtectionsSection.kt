@@ -26,14 +26,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +44,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyCheckbox
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySwitch
 import io.github.raghavsatyadev.wardenplus.AppConfig
 import io.github.raghavsatyadev.wardenplus.Protection
 import io.github.raghavsatyadev.wardenplus.R
@@ -234,8 +234,7 @@ private fun ToggleRow(
                 }
             }
         }
-        // High-frequency control: keep the native switch motion, no extra flourish.
-        Switch(checked = checked, onCheckedChange = null)
+        EnergySwitch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -292,14 +291,14 @@ private fun ServicePickerDialog(
                         checked = all,
                         onChange = onAllChange,
                     )
-                    HorizontalDivider()
+                    EnergyDivider()
                     if (services == null) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                            EnergyOpenRing(size = 24.dp)
                             Text(
                                 stringResource(R.string.main_a11y_loading),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -313,7 +312,7 @@ private fun ServicePickerDialog(
                                 checked = all || svc.id in config.accessibilityComponents,
                                 enabled = !all,
                             ) { onServiceChange(svc.id, it) }
-                            HorizontalDivider()
+                            EnergyDivider()
                         }
                         missing.forEach { id ->
                             ServiceOption(
@@ -321,12 +320,12 @@ private fun ServicePickerDialog(
                                 checked = all || id in config.accessibilityComponents,
                                 enabled = !all,
                             ) { onServiceChange(id, it) }
-                            HorizontalDivider()
+                            EnergyDivider()
                         }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = dismiss, modifier = Modifier.align(Alignment.End)) {
+                EnergyGhostButton(onClick = dismiss, modifier = Modifier.align(Alignment.End)) {
                     Text(stringResource(R.string.main_a11y_done))
                 }
             }
@@ -349,7 +348,7 @@ private fun ServiceOption(
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        EnergyCheckbox(checked = checked, onCheckedChange = null, enabled = enabled)
         Spacer(Modifier.width(12.dp))
         Column {
             // Rows dim together with their checkbox when "All" takes over, instead of snapping.

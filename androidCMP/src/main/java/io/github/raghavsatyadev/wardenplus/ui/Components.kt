@@ -64,8 +64,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -80,11 +79,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 
 /*
  * Shared building blocks used by every section. FROZEN for feature work: if a section needs a
@@ -112,16 +112,13 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(Modifier.height(12.dp))
-            content()
+    Column(modifier = modifier.fillMaxWidth()) {
+        EnergySectionHeader(title = title)
+        Spacer(Modifier.height(8.dp))
+        GlassPanel(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                content()
+            }
         }
     }
 }
@@ -158,12 +155,7 @@ fun StatusDot(
 
 @Composable
 fun TonalButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    FilledTonalButton(
-        onClick = onClick,
-        interactionSource = source,
-        modifier = modifier.pressScale(source),
-    ) { Text(label) }
+    EnergySecondaryButton(onClick = onClick, modifier = modifier) { Text(label) }
 }
 
 /**
@@ -346,9 +338,11 @@ private fun DialogLayer(
                 .padding(horizontal = 40.dp, vertical = 24.dp)
                 .widthIn(max = 560.dp),
         ) {
-            // Card is a Surface, which swallows taps, so touching it never reaches the backdrop.
-            // Hidden from accessibility while leaving, like the touch shield below.
-            Card(Modifier.hiddenWhileExiting(this)) { content(dismiss) }
+            // GlassPanel swallows taps and keeps the dialog in the Borealis obsidian/frost language.
+            GlassPanel(
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.hiddenWhileExiting(this).pointerInput(Unit) {},
+            ) { content(dismiss) }
         }
         // Once closing, nothing inside takes input. A tap during the exit (Run right after
         // Cancel) could change the caller's state so it refuses the dismissal, leaving the dialog

@@ -2,12 +2,9 @@ package io.github.raghavsatyadev.wardenplus.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -16,6 +13,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.wardenplus.ShizukuStatus
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -35,9 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,10 +108,8 @@ internal fun AdbGrantCommand() {
             copied = false
         }
     }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        shape = RoundedCornerShape(8.dp),
+    GlassPanel(
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         SelectionContainer {
@@ -251,7 +248,7 @@ private fun ShizukuGrantBlock(status: ShizukuStatus, vm: SetupViewModel) {
     )
 
     Spacer(Modifier.size(12.dp))
-    HorizontalDivider()
+    EnergyDivider()
     Spacer(Modifier.size(4.dp))
     Row(
         Modifier
@@ -291,12 +288,10 @@ private fun ShizukuGrantBlock(status: ShizukuStatus, vm: SetupViewModel) {
                     SetupAction(stringResource(R.string.setup_shizuku_open)) { context.openShizuku() }
                 ShizukuStatus.NEEDS_PERMISSION, ShizukuStatus.READY -> {
                     Spacer(Modifier.size(12.dp))
-                    val source = remember { MutableInteractionSource() }
-                    FilledTonalButton(
+                    EnergySecondaryButton(
                         onClick = vm::grantWithShizuku,
                         enabled = !grant.busy,
-                        interactionSource = source,
-                        modifier = SetupButtonModifier.pressScale(source),
+                        modifier = SetupButtonModifier,
                     ) {
                         Text(
                             stringResource(
@@ -383,7 +378,7 @@ internal fun SetupReliabilityTips() {
         add(R.string.setup_tip_reinstall)
     }
     Spacer(Modifier.size(4.dp))
-    TextButton(onClick = { open = !open }, modifier = SetupButtonModifier) {
+    EnergyGhostButton(onClick = { open = !open }, modifier = SetupButtonModifier) {
         Text(stringResource(if (open) R.string.setup_tips_hide else R.string.setup_tips_show))
     }
     SetupReveal(visible = open) {

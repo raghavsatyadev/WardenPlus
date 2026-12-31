@@ -25,15 +25,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -62,6 +56,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyCheckbox
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergySectionHeader
+import io.github.raghavsatyadev.appkit.energy.EnergySheet
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
 import io.github.raghavsatyadev.wardenplus.R
 import kotlinx.coroutines.launch
 
@@ -115,7 +116,7 @@ fun AppPickerSheet(vm: TargetsViewModel, onDismiss: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    EnergySheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -141,17 +142,17 @@ fun AppPickerSheet(vm: TargetsViewModel, onDismiss: () -> Unit) {
                 )
             }
 
-            OutlinedTextField(
+            EnergyTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = SheetHorizontalPadding, vertical = 12.dp),
-                placeholder = { Text(stringResource(R.string.targets_search_placeholder)) },
+                placeholder = stringResource(R.string.targets_search_placeholder),
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) {
+                        EnergyIconButton(onClick = { query = "" }) {
                             Icon(
                                 Icons.Filled.Clear,
                                 contentDescription = stringResource(R.string.targets_search_clear_cd),
@@ -162,17 +163,16 @@ fun AppPickerSheet(vm: TargetsViewModel, onDismiss: () -> Unit) {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                shape = MaterialTheme.shapes.large,
             )
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     loading -> {
                         val loadingCd = stringResource(R.string.targets_loading)
-                        CircularProgressIndicator(
-                            Modifier
+                        EnergyOpenRing(
+                            size = 36.dp,
+                            modifier = Modifier
                                 .align(Alignment.Center)
-                                .size(32.dp)
                                 .semantics { contentDescription = loadingCd },
                         )
                     }
@@ -213,7 +213,7 @@ fun AppPickerSheet(vm: TargetsViewModel, onDismiss: () -> Unit) {
 
             // No navigationBarsPadding: the sheet already clears the bottom bar, and in landscape
             // the extra side inset pushed the button off-center inside the centered sheet.
-            Button(
+            EnergyButton(
                 onClick = close,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -225,10 +225,8 @@ fun AppPickerSheet(vm: TargetsViewModel, onDismiss: () -> Unit) {
 
 @Composable
 private fun GroupHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+    EnergySectionHeader(
+        title = text,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = SheetHorizontalPadding)
@@ -274,7 +272,7 @@ private fun AppRow(
             )
         }
         Spacer(Modifier.width(8.dp))
-        Checkbox(checked = checked, onCheckedChange = null)
+        EnergyCheckbox(checked = checked, onCheckedChange = null)
     }
 }
 
