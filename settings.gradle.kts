@@ -21,7 +21,7 @@ dependencyResolutionManagement {
     mavenCentral()
     maven("https://jitpack.io") { content { includeGroup("com.github.raghavsatyadev.AppKit") } }
   }
-  versionCatalogs { create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.42") } }
+  versionCatalogs { create("appkit") { from("com.github.raghavsatyadev.AppKit:catalog:0.2.43") } }
 }
 
 rootProject.name = "WardenPlus"
