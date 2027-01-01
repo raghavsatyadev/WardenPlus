@@ -178,9 +178,9 @@ internal enum class WidgetItemTier(
     @LayoutRes val layoutRes: Int,
     val iconBitmapDp: Int,
 ) {
-    COMPACT(R.layout.widget_group_item_compact, 44),
-    REGULAR(R.layout.widget_group_item, 56),
-    LARGE(R.layout.widget_group_item_large, 68),
+    COMPACT(R.layout.widget_group_item_compact, 48),
+    REGULAR(R.layout.widget_group_item, 64),
+    LARGE(R.layout.widget_group_item_large, 72),
 }
 
 /**
@@ -246,13 +246,13 @@ internal data class GroupWidgetLayout(
                 else -> 5
             }
             val columns = if (appCount > 0) maxColumns.coerceAtMost(appCount) else maxColumns
-            val rows = if (appCount > 0) (appCount + columns - 1) / columns else 1
             val cellWidthDp = gridWidthDp / columns
-            val cellHeightDp = gridHeightDp / rows
 
+            // GridView scrolls vertically, so size tiles for comfortable icons based on cell width
+            // and widget height rather than shrinking every tile to fit all apps on one page.
             val tier = when {
-                cellHeightDp < 78 || cellWidthDp < 68 -> WidgetItemTier.COMPACT
-                cellWidthDp >= 92 && cellHeightDp >= 100 -> WidgetItemTier.LARGE
+                gridHeightDp < 92 || cellWidthDp < 68 -> WidgetItemTier.COMPACT
+                cellWidthDp >= 96 && gridHeightDp >= 140 -> WidgetItemTier.LARGE
                 else -> WidgetItemTier.REGULAR
             }
             return GroupWidgetLayout(columns = columns, showHeader = showHeader, tier = tier)

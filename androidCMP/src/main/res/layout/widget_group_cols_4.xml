@@ -18,11 +18,16 @@
             android:id="@+id/group_grid"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:fadeScrollbars="true"
             android:gravity="center"
             android:horizontalSpacing="4dp"
             android:numColumns="4"
+            android:paddingTop="4dp"
+            android:paddingBottom="8dp"
+            android:scrollbarStyle="outsideOverlay"
             android:stretchMode="columnWidth"
-            android:verticalSpacing="4dp" />
+            android:verticalSpacing="6dp" />
 
         <TextView
             android:id="@+id/group_empty"
