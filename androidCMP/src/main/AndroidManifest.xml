@@ -122,6 +122,16 @@
             android:noHistory="true"
             android:permission="${applicationId}.permission.PROTECTED_LAUNCH"
             android:taskAffinity=""
+            android:theme="@style/Theme.WardenPlus.Invisible" />
+
+        <!-- Caller-verified entry point for sibling apps (e.g. CashbackPicker) that use a
+             separate release signing key; authenticates caller via PendingIntent + cert SHA-256. -->
+        <activity
+            android:name=".SiblingLaunchActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.WardenPlus.Invisible">
             <intent-filter>
                 <action android:name="io.github.raghavsatyadev.wardenplus.action.PROTECTED_LAUNCH" />

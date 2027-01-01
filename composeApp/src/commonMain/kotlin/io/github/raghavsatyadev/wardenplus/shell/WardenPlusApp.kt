@@ -174,11 +174,10 @@ fun WardenPlusApp(
 
   SystemBarsFollow(mode.isDark)
   WardenPlusTheme(mode) {
-    ThemeRevealHost(themeKey = mode) {
-      CompositionLocalProvider(
-        LocalShellController provides controller,
-        LocalReduceMotion provides reducedMotion,
-      ) {
+    CompositionLocalProvider(
+      LocalShellController provides controller,
+      LocalReduceMotion provides reducedMotion,
+    ) {
         Surface {
           SharedTransitionLayout {
             val entries =
@@ -244,7 +243,6 @@ fun WardenPlusApp(
         UpdateDialog(updates)
         DiagnosticsHost()
       }
-    }
   }
 }
 

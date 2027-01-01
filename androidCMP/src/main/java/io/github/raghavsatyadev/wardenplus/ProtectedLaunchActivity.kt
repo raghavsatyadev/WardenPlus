@@ -28,12 +28,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.wardenplus.shell.WardenPlusTheme
 import io.github.raghavsatyadev.wardenplus.ui.AppTheme
@@ -170,12 +170,18 @@ class ProtectedLaunchViewModel(application: Application) : AndroidViewModel(appl
  * snapshots and restore, so leaving the app restores exactly as usual.
  */
 @SuppressLint("CustomSplashScreen")
-class ProtectedLaunchActivity : ComponentActivity() {
+open class ProtectedLaunchActivity : ComponentActivity() {
 
     private val vm: ProtectedLaunchViewModel by viewModels()
 
+    protected open fun verifyCaller(): Boolean = true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!verifyCaller()) {
+            finish()
+            return
+        }
         val pkg = intent.getStringExtra(EXTRA_PACKAGE)
         val deepLinks = intent.getStringArrayListExtra(EXTRA_DEEP_LINKS).orEmpty()
         val scannerActivities = intent.getStringArrayListExtra(EXTRA_SCANNER_ACTIVITIES).orEmpty()
@@ -245,9 +251,10 @@ class ProtectedLaunchActivity : ComponentActivity() {
         val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
         val opened =
             deepLinks.any { uri ->
-                val target = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(pkg).addFlags(flags)
-                packageManager.resolveActivity(target, 0) != null &&
-                    runCatching { startActivity(target) }.isSuccess
+                val target = buildDeepLinkIntent(pkg, uri, flags) ?: return@any false
+                val resolved = packageManager.resolveActivity(target, 0) ?: return@any false
+                if (target.component != null && !resolved.activityInfo.exported) return@any false
+                runCatching { startActivity(target) }.isSuccess
             } ||
                 scannerActivities.any { activity ->
                     val target = Intent().setComponent(ComponentName(pkg, activity)).addFlags(flags)
@@ -258,6 +265,18 @@ class ProtectedLaunchActivity : ComponentActivity() {
                 runCatching { startActivity(launch.addFlags(flags)) }.isSuccess
         if (!opened) toast(getString(R.string.launch_not_installed))
         finish()
+    }
+
+    private fun buildDeepLinkIntent(pkg: String, uri: String, flags: Int): Intent? {
+        if (uri.startsWith("intent:", ignoreCase = true)) {
+            val parsed = runCatching { Intent.parseUri(uri, Intent.URI_INTENT_SCHEME) }.getOrNull() ?: return null
+            val component = parsed.component
+            if (component != null && component.packageName != pkg) return null
+            parsed.selector = null
+            parsed.`package` = pkg
+            return parsed.addFlags(flags)
+        }
+        return Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(pkg).addFlags(flags)
     }
 
     private fun toast(text: String) {
@@ -316,11 +335,10 @@ private fun ProtectedLaunchOverlay(
             .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
+        GlassPanel(
             modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            glow = { 0.45f },
         ) {
             when (state) {
                 LaunchUiState.Hidden -> Unit
@@ -332,7 +350,7 @@ private fun ProtectedLaunchOverlay(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                        EnergyOpenRing(size = 28.dp, strokeWidth = 3.dp)
                         Text(
                             text = stringResource(R.string.launch_preparing, state.appLabel),
                             style = MaterialTheme.typography.bodyLarge,
@@ -340,7 +358,7 @@ private fun ProtectedLaunchOverlay(
                         )
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onCancel) {
+                        EnergyGhostButton(onClick = onCancel) {
                             Text(stringResource(R.string.shortcut_add_cancel))
                         }
                     }
@@ -364,10 +382,10 @@ private fun ProtectedLaunchOverlay(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        TextButton(onClick = onCancel) {
+                        EnergyGhostButton(onClick = onCancel) {
                             Text(stringResource(R.string.shortcut_add_cancel))
                         }
-                        Button(onClick = onOpenAnyway) {
+                        EnergyButton(onClick = onOpenAnyway) {
                             Text(stringResource(R.string.launch_open_anyway))
                         }
                     }
